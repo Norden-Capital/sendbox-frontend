@@ -1,9 +1,17 @@
-import { Button } from "@/components/ui/button"
+import { Suspense } from "react"
+
+import {
+  BackendStatus,
+  BackendStatusLoading,
+} from "@/components/home/backendStatus"
 
 export default function Home() {
   return (
-    <div className="flex min-h-svh items-center justify-center">
-      <Button>Click me</Button>
-    </div>
+    <main className="flex min-h-svh flex-col items-center justify-center gap-3">
+      <h1 className="font-heading text-2xl font-semibold">SENDBOX</h1>
+      <Suspense fallback={<BackendStatusLoading />}>
+        <BackendStatus />
+      </Suspense>
+    </main>
   )
 }
