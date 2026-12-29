@@ -1,0 +1,257 @@
+/*
+ * Look of the signed-in pages: a desk with two rounded panels, lit by one soft
+ * blue light from above. Every color is here once, light first, then dark: the
+ * browser picks one by "color-scheme".
+ *
+ * Blue means chosen (and how full a bar is), green active or done, amber have a
+ * look, red failed or hard to undo.
+ */
+
+@custom-variant narrow (@media (max-width: 1180px)); /* the info panel lies over the page */
+@custom-variant phone (@media (max-width: 720px)); /* cards instead of tables */
+@custom-variant wide (@media (min-width: 1560px));
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-line-strong: var(--line-strong);
+  --color-tree: var(--tree);
+  --color-track: var(--track);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-blue-line: var(--blue-line);
+  --color-blue-bar: var(--blue-2);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-green-line: var(--green-line);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-line: var(--amber-line);
+  --color-amber-bar: var(--amber-2);
+
+  --shadow-card: var(--card-shadow);
+  --shadow-raised: var(--raised-shadow);
+  --shadow-panel: var(--panel-shadow);
+  --shadow-popup: var(--popup-shadow);
+
+  --animate-come-up: come-up 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+  --animate-waiting: arrive-late 0.3s 0.3s backwards; /* a quick answer never flashes */
+  --animate-breathe: breathe 1.6s ease-in-out infinite alternate;
+
+  @keyframes come-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+  @keyframes arrive-late {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes breathe {
+    to {
+      opacity: 0.45;
+    }
+  }
+}
+
+.workspace {
+  color-scheme: dark;
+
+  /* The colors that shadcn has a name for */
+  --sidebar: light-dark(#e9ebf0, #08080a); /* the desk, with the menu on it */
+  --background: light-dark(#fcfcfd, #111215); /* the two panels */
+  --card: light-dark(#fff, rgb(255 255 255 / 0.03)); /* cards, fields, table */
+  --popover: light-dark(#fff, #17181c);
+  --foreground: light-dark(#3d3e44, #d0d1d7);
+  --muted-foreground: light-dark(#62636b, #9b9ca5);
+  --accent: light-dark(rgb(19 24 40 / 0.045), rgb(255 255 255 / 0.05)); /* pointed at */
+  --border: light-dark(#e9eaee, rgb(255 255 255 / 0.075));
+  --ring: light-dark(#3b7ff0, #6fa5ff);
+  --primary-foreground: light-dark(#fff, #131418);
+
+  /* Ours */
+  --ink: light-dark(#131418, #fff); /* titles, values */
+  --line-strong: light-dark(#d6d8de, rgb(255 255 255 / 0.15));
+  --panel-line: light-dark(rgb(19 24 40 / 0.07), rgb(255 255 255 / 0.085));
+  --tree: light-dark(#cbced6, #303138);
+  --track: light-dark(#eceef2, rgb(255 255 255 / 0.085));
+  --raised-1: light-dark(#fff, #303138); /* the chosen menu row, buttons */
+  --raised-2: light-dark(#f3f4f6, #232429);
+  --raised-line: light-dark(#e2e4e9, rgb(255 255 255 / 0.1));
+  --strong-1: light-dark(#33353c, #fff); /* the one strong button */
+  --strong-2: light-dark(#131418, #dcdee4);
+  --risk-1: #d4434a; /* the red button */
+  --risk-2: #bd3037;
+
+  --blue: light-dark(#1f62cf, #9cc1ff);
+  --blue-1: light-dark(#8fbaf6, #3f78d6);
+  --blue-2: light-dark(#4d8df0, #7aaeff);
+  --blue-soft: light-dark(#e8f1ff, rgb(84 140 255 / 0.17));
+  --blue-line: light-dark(#cadefc, rgb(110 160 255 / 0.3));
+  --green: light-dark(#12734a, #6fdba6);
+  --green-soft: light-dark(#e8f8f0, rgb(80 210 150 / 0.12));
+  --green-line: light-dark(#c5ebd8, rgb(80 210 150 / 0.26));
+  --red: light-dark(#c42a30, #ff8d8a);
+  --red-soft: light-dark(#fff0f0, rgb(255 90 90 / 0.13));
+  --amber: light-dark(#875205, #f0c274);
+  --amber-1: light-dark(#f3c878, #b57f2a);
+  --amber-2: light-dark(#dc9a2e, #f0c274);
+  --amber-soft: light-dark(#fff6e6, rgb(240 180 80 / 0.11));
+  --amber-line: light-dark(#f6dfb3, rgb(240 185 95 / 0.27));
+
+  /* The light from above, and its slow beams */
+  --light: light-dark(rgb(92 146 255 / 0.17), rgb(74 122 214 / 0.27));
+  --light-2: light-dark(rgb(92 146 255 / 0.13), rgb(74 122 214 / 0.2));
+  --beam: light-dark(rgb(80 140 255 / 0.13), rgb(126 172 255 / 0.2));
+  --veil: light-dark(rgb(28 34 52 / 0.35), rgb(0 0 0 / 0.55)); /* behind a dialog */
+
+  /* A light theme casts shadows, a dark one shows edges of light. */
+  --card-shadow: 0 1px 2px light-dark(rgb(19 20 24 / 0.04), transparent);
+  --raised-shadow:
+    0 1px 2px light-dark(rgb(19 20 24 / 0.08), rgb(0 0 0 / 0.5)),
+    0 2px 6px -2px light-dark(rgb(19 20 24 / 0.08), transparent),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07));
+  --panel-shadow:
+    0 1px 2px light-dark(rgb(30 40 70 / 0.04), transparent),
+    0 10px 30px -16px light-dark(rgb(30 40 70 / 0.18), transparent),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.05));
+  --popup-shadow:
+    0 0 0 1px light-dark(rgb(19 20 24 / 0.06), rgb(255 255 255 / 0.1)),
+    0 18px 44px -10px light-dark(rgb(19 20 24 / 0.24), rgb(0 0 0 / 0.8));
+
+  /* The small drawings */
+  --draw-front-1: light-dark(#fff, #5d6271);
+  --draw-front-2: light-dark(#f8f8fb, #383b45);
+  --draw-front-3: light-dark(#e3e5eb, #212329);
+  --draw-back: light-dark(#eeeff3, #1d1f26);
+  --draw-paper: light-dark(#fff, #f6f7fa);
+  --draw-lip: light-dark(#fff, rgb(255 255 255 / 0.6));
+  --draw-ink: light-dark(rgb(90 91 99 / 0.55), rgb(185 187 196 / 0.55));
+  --draw-shadow: light-dark(rgb(30 34 50 / 0.17), rgb(0 0 0 / 0.6));
+}
+
+.workspace[data-theme="LIGHT"] {
+  color-scheme: light;
+}
+
+.workspace[data-theme="SYSTEM"] {
+  color-scheme: light dark;
+}
+
+@utility panel {
+  border: 1px solid var(--panel-line);
+  border-radius: 24px;
+  box-shadow: var(--panel-shadow);
+}
+
+/* The light hangs above the gap between the two panels, so both catch it. */
+@utility lit-main {
+  background:
+    radial-gradient(78% 330px at 66% -30px, var(--light), transparent)
+    var(--background);
+}
+
+@utility lit-info {
+  background:
+    radial-gradient(130% 300px at 10% -30px, var(--light-2), transparent)
+    var(--background);
+}
+
+@utility lit-dialog {
+  background:
+    radial-gradient(120% 190px at 50% -50px, var(--light), transparent)
+    var(--background);
+}
+
+@utility raised {
+  border-color: var(--raised-line);
+  background: linear-gradient(var(--raised-1) 35%, var(--raised-2));
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Things arrive one after the other, once for each visit. --i is their turn. */
+@media (prefers-reduced-motion: no-preference) {
+  .workspace .arriving > * {
+    animation: arrive 0.42s calc(var(--i, 0) * 28ms)
+      cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/*
+ * Four soft beams in the top of the main panel, never behind the table. They
+ * are paused here: panelLight.tsx moves them a few times a second, which is
+ * enough at this pace and lets the graphics card rest in between.
+ */
+.panel-light i {
+  position: absolute;
+  top: -46px;
+  left: 66%;
+  width: var(--width);
+  height: 330px;
+  margin-left: calc(var(--width) / -2);
+  transform-origin: 50% 0;
+  transform: rotate(var(--from));
+  background: radial-gradient(50% 82% at 50% 0, var(--beam), transparent);
+  animation: beam var(--time) ease-in-out infinite alternate paused;
+}
+
+.panel-light i:nth-child(1) {
+  --width: 150px;
+  --from: 54deg;
+  --to: 66deg;
+  --time: 26s;
+}
+
+.panel-light i:nth-child(2) {
+  --width: 120px;
+  --from: 32deg;
+  --to: 18deg;
+  --time: 19s;
+}
+
+.panel-light i:nth-child(3) {
+  --width: 170px;
+  --from: -14deg;
+  --to: -2deg;
+  --time: 31s;
+}
+
+.panel-light i:nth-child(4) {
+  --width: 130px;
+  --from: -44deg;
+  --to: -58deg;
+  --time: 23s;
+}
+
+@keyframes beam {
+  0% {
+    transform: rotate(var(--from));
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--to));
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace * {
+    transition: none !important;
+  }
+}

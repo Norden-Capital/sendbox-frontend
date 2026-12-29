@@ -42,6 +42,10 @@ export const wallSettings = {
     smear: 38,
     /** Seconds in which the streaks shrink to about a third. */
     smearSettle: 0.35,
+    /** How far the emails wobble at the sides of the way of the mouse. 0 is off. */
+    waves: 1.8,
+    /** From one wave to the next, on average. */
+    waveSize: 30,
     /** Distance between the points where this is worked out. */
     spacing: 32,
   },

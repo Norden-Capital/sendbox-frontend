@@ -38,6 +38,6 @@ If the app can't connect, visitors see that SENDBOX isn't responding. The server
 
 The browser only calls this app. `app/api` passes the calls it knows on to the backend, together with the visitor's address and cookies, and refuses everything else. Every call goes through `fetchBackend` in `lib/backendFetch.ts`, the only place that knows the address and the certificate.
 
-- In the browser: `postApi` from `lib/callApi.ts`
+- In the browser: `getApi`, `postApi` and the others from `lib/callApi.ts`. The signed-in pages use `api` and `useApi` from `components/app`, which also notice that a session ended.
 - On the server: `apiFetch` from `lib/api.ts`
-- On a page that needs a sign-in: `requireMe` from `lib/session.ts`
+- On a page that needs a sign-in: put it in `app/(app)` and wrap it in `SignedInPage` from `components/app`

@@ -25,7 +25,7 @@ uniform vec2 size, pitch, count, fadeBottom;
 uniform float starts[${wallGrid.columns}];
 // For every cell of the block, the email that covers it.
 uniform vec4 cells[${wallGrid.columns * wallGrid.rows}];
-uniform float drop, dpr, gap, radius, curve, centerY, shift, dim, falloff, fadeSide, fadeTop, spacing;
+uniform float drop, dpr, gap, radius, curve, centerY, shift, dim, falloff, fadeSide, fadeTop, spacing, smear, waves, waveSize;
 out vec4 color;
 
 // Push (xy) and smear (zw) at this place. A cubic curve through the coarse
@@ -38,6 +38,16 @@ vec4 pushAt(vec2 px){
   vec2 a = (i - .5 + w1 / low) / count, b = (i + 1.5 + w3 / high) / count;
   return low.y * (low.x * textureLod(push, a, 0.) + high.x * textureLod(push, vec2(b.x, a.y), 0.))
        + high.y * (low.x * textureLod(push, vec2(a.x, b.y), 0.) + high.x * textureLod(push, b, 0.));
+}
+
+// Water-like waves, from about -1 to 1, right and down. Waves of three sizes, each bent
+// by the larger ones, so that no regular pattern shows.
+vec2 wavesAt(vec2 p){
+  p *= 6.2832 / waveSize;
+  vec2 large = sin(p.yx * vec2(.52, -.47) + p * vec2(.21, .26));
+  vec2 middle = sin(p.yx * vec2(-.93, .86) + p * vec2(.44, -.51) + 1.7 * large.yx);
+  vec2 small = sin(p.yx * vec2(1.62, 1.75) - p * vec2(.83, .69) + 1.5 * middle.yx);
+  return (.35 * large + .65 * middle + .3 * small) * (1. + .7 * large.y * middle.x);
 }
 
 // The flat, endless wall at q: brightness of the email there, how much of the spot it covers, and its rim.
@@ -73,6 +83,14 @@ void main(){
   vec2 place = px - vec2(size.x * .5, size.y * centerY);
   vec4 bend = pushed ? pushAt(px) : vec4(0.);
   vec2 p = place - bend.xy;
+  if (pushed) {
+    // Waves only where the push changes from one place to the next, so at the sides
+    // of the way of the mouse, and not inside the streaks. They sit on the pushed
+    // wall and travel along with it. Calmer again where circles squeeze the wall.
+    vec4 change = vec4(dFdx(bend.xy), dFdy(bend.xy)) * dpr;
+    float much = pow(dot(change, change), 2.), calm = max(1. - length(bend.zw) / smear, 0.);
+    p -= waves * calm * much / (much + 2. * much * much + .02) * wavesAt(p);
+  }
 
   // Dome: distance on screen becomes an angle, so tiles grow toward the rim.
   float r = max(length(p), .001) / curve;
@@ -372,7 +390,9 @@ function setUp(gl: WebGL2RenderingContext, picture: ImageBitmap) {
 
   const find = (name: string) => gl.getUniformLocation(program, name)
   gl.uniform1i(find("push"), 1)
-  gl.uniform1f(find("spacing"), wallSettings.push.spacing)
+  for (const name of ["spacing", "smear", "waves", "waveSize"] as const) {
+    gl.uniform1f(find(name), wallSettings.push[name])
+  }
   gl.uniform2f(find("pitch"), wallPitch.x, wallPitch.y)
   gl.uniform2f(find("count"), wallGrid.columns, wallGrid.rows)
   gl.uniform1f(find("gap"), wallGrid.gap)

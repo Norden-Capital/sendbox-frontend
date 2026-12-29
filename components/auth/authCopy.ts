@@ -1,13 +1,6 @@
-import { passwordRule, usernameRule } from "./accountRules"
+import { inTime } from "@/lib/words"
 
-/** "in 40 seconds", "in 15 minutes" */
-function inTime(seconds = 60) {
-  const [count, unit] =
-    seconds <= 90
-      ? [Math.max(1, Math.ceil(seconds)), "second"]
-      : [Math.ceil(seconds / 60), "minute"]
-  return `in ${count} ${unit}${count === 1 ? "" : "s"}`
-}
+import { passwordRule, usernameRule } from "./accountRules"
 
 /** Every word on the sign-in, password and invitation screens. */
 export const authCopy = {
@@ -145,13 +138,6 @@ export const authCopy = {
       "We couldn't create your account. Check your connection and try again.",
     /** On the sign-in page. */
     done: "Your account is ready. Sign in to start.",
-  },
-  signedIn: {
-    title: "You're signed in",
-    button: "Sign out",
-    busy: "Signing out…",
-    noConnection:
-      "We couldn't sign you out. Check your connection and try again.",
   },
   invitationExpired: {
     title: "This invitation no longer works",

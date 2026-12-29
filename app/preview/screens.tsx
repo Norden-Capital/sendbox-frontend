@@ -12,7 +12,6 @@ import {
   InvitationExpired,
   LinkExpired,
 } from "@/components/auth/notices"
-import { SignedIn } from "@/components/home/signedIn"
 
 const email = authCopy.email.placeholder
 const password = "sample-text-only"
@@ -351,29 +350,7 @@ export const inviteScreens: Record<string, PreviewScreen> = {
   },
 }
 
-export const homeScreens: Record<string, PreviewScreen> = {
-  "signed-in": {
-    label: "Signed in",
-    title: "Home",
-    screen: <SignedIn username="jane.doe" email={email} />,
-  },
-  "sign-out-failed": {
-    label: "Signing out didn't work",
-    title: "Home",
-    screen: (
-      <SignedIn
-        username="jane.doe"
-        email={email}
-        initial={{
-          alert: { text: authCopy.signedIn.noConnection, tone: "error" },
-        }}
-      />
-    ),
-  },
-}
-
 export const centeredScreens = {
   ...passwordScreens,
   ...inviteScreens,
-  ...homeScreens,
 }

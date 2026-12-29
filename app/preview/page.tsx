@@ -10,7 +10,6 @@ import { previewOnly } from "@/lib/previewOnly"
 
 import { previewErrors } from "./errors"
 import {
-  homeScreens,
   inviteScreens,
   passwordScreens,
   type PreviewScreen,
@@ -59,8 +58,13 @@ export default function PreviewPage() {
           ]}
         />
         <Group
-          title="Home, for now"
-          links={[["/", "The real page"], ...screenLinks(homeScreens)]}
+          title="Signed in"
+          links={[
+            ["/users", "Users"],
+            ["/users/invitations", "Invitations"],
+            ["/activity", "Activity log"],
+            ["/account", "My account"],
+          ]}
         />
         <Group
           title="Error pages"

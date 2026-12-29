@@ -13,7 +13,8 @@ export function DarkCanvas() {
   )
 }
 
-function onlyWhileVisible(style: HTMLStyleElement | null) {
+/** For a style element. */
+export function onlyWhileVisible(style: HTMLStyleElement | null) {
   if (style) style.media = ""
   return () => {
     if (style) style.media = "not all"

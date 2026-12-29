@@ -1,57 +1,90 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
 
+import { cn } from "@/lib/utils"
+
+/** Buttons on the signed-in pages. The sign-in pages have theirs in components/entry. */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.75 border border-transparent whitespace-nowrap outline-offset-2 outline-ring transition-colors focus-visible:outline-2 disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-progress [&_svg]:size-4.25 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
-        outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-        destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
+        /** One on each page or dialog. */
+        strong:
+          "bg-linear-to-b from-(--strong-1) to-(--strong-2) to-75% font-[550] text-primary-foreground shadow-[0_1px_2px_rgb(19_20_24/0.3),0_4px_10px_-4px_rgb(19_20_24/0.4),inset_0_1px_0_rgb(255_255_255/0.16)] hover:to-(--strong-1) not-aria-disabled:active:translate-y-px",
+        normal:
+          "raised font-[550] text-ink shadow-raised hover:border-line-strong disabled:text-muted-foreground disabled:shadow-none not-aria-disabled:not-disabled:active:translate-y-px",
+        /** For what can't be undone easily. */
+        risk: "bg-linear-to-b from-(--risk-1) to-(--risk-2) font-[550] text-white hover:from-(--risk-2) not-aria-disabled:active:translate-y-px",
+        text: "font-[450] hover:bg-accent hover:text-ink",
+        icon: "hover:bg-accent hover:text-ink aria-expanded:bg-accent aria-expanded:text-ink",
       },
       size: {
-        default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        icon: "size-8",
-        "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
+        normal:
+          "h-8.25 rounded-[9px] px-3.25 text-[13px] phone:h-11 phone:rounded-xl phone:px-3.75 phone:text-sm",
+        small:
+          "h-7.25 rounded-lg px-2.75 text-[12.5px] phone:h-11 phone:rounded-xl phone:px-3.75 phone:text-sm",
+        title:
+          "h-9.5 rounded-xl px-3.75 text-[13.5px] phone:h-11.5 phone:rounded-[13px] phone:text-[14.5px]",
+        dialog:
+          "h-9 rounded-[11px] px-3.75 text-[13px] phone:h-12 phone:flex-1 phone:rounded-[14px] phone:text-[15px]",
+        text: "h-8 rounded-lg px-2.25 text-[13px] phone:h-11",
+        icon: "size-7.5 rounded-lg phone:size-11 phone:rounded-xl [&_svg]:size-4.5",
       },
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
+    defaultVariants: { variant: "normal", size: "normal" },
   }
 )
 
-function Button({
+export type ButtonProps = React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    /** What it says while it waits. The keyboard focus stays on it. */
+    busy?: string | false
+  }
+
+export function Button({
+  variant,
+  size,
+  busy = false,
   className,
-  variant = "default",
-  size = "default",
+  onClick,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
+  const waiting = busy !== false
   return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+    <button
+      type="button"
+      aria-disabled={waiting || undefined}
+      onClick={waiting ? (event) => event.preventDefault() : onClick}
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
+    >
+      {waiting ? (
+        <>
+          <span className="size-3.5 animate-spin rounded-full border-2 border-current/28 border-t-current [animation-duration:0.8s] motion-reduce:[animation-duration:2.4s]" />
+          {busy}
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  )
+}
+
+/** Only the picture shows; `label` is its name and its tooltip. */
+export function IconButton({
+  label,
+  ...props
+}: Omit<ButtonProps, "variant" | "size"> & { label: string }) {
+  return (
+    <Button
+      variant="icon"
+      size="icon"
+      aria-label={label}
+      title={label}
       {...props}
     />
   )
 }
 
-export { Button, buttonVariants }
+export { buttonVariants }
