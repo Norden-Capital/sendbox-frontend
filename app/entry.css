@@ -1,0 +1,129 @@
+/*
+ * Look of the pages outside the app: sign in, password screens and errors.
+ * Colors and sizes live here. Words are in components/auth/authCopy.ts and
+ * components/errors/errorPages.ts, the wall in components/auth/wallSettings.ts.
+ */
+
+.dark.entry {
+  color-scheme: dark;
+
+  /* The visitor's own system font. Nothing is downloaded for these pages. */
+  font-family:
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+
+  /* Colors: the ones that differ from .dark in globals.css */
+  --foreground: rgb(255 255 255);
+  --muted-foreground: rgb(255 255 255 / 0.5);
+  --card: rgb(255 255 255 / 0.05); /* fields, quiet button */
+  --card-solid: rgb(22 22 22); /* the same color without transparency */
+  --primary: oklch(1 0 0);
+  --primary-hover: oklch(0.9 0 0);
+  --primary-busy: oklch(0.8 0 0);
+  --primary-foreground: oklch(0.145 0 0);
+  --quiet-hover: oklch(0.25 0 0);
+  --input-hover: oklch(1 0 0 / 18%);
+  --ring: oklch(0.72 0.13 257);
+  --destructive: oklch(0.75 0.15 22);
+  --panel-rim: oklch(0.19 0 0);
+  --link-line: oklch(0.5 0 0);
+  --code-fill: oklch(0.158 0 0);
+  --code-line: oklch(0.255 0 0);
+
+  /* Text */
+  --entry-text: 15px; /* sentences, buttons */
+  --entry-line: 23.25px;
+  --entry-tracking: -0.025em; /* fields, buttons and the lines below them */
+  --heading-tracking: -0.04em;
+  --small-text: 13px; /* labels, "Forgot password?", messages, password rule */
+  --small-line: 18px;
+
+  /* Form */
+  --form-width: 380px;
+  /* Every heading starts at the same height, with the sign-in form just below
+     the middle of the screen: half the screen, minus --form-half, minus the
+     padding and wordmark above the form. */
+  --form-half: 173px;
+  --form-above: 46px;
+  --form-top: calc(50svh - var(--form-half) - var(--form-above));
+  --form-icon-size: 38px;
+  --form-heading-size: 32px;
+  --form-heading-line: 34.56px;
+  --lead-gap: 32px; /* from the sentence to the first label */
+  --field-gap: 14px;
+  --button-gap: 10px; /* from the last field or message to the button */
+  --field-text: 15px;
+  --control-height: 44px;
+  --control-radius: 12px;
+
+  /* Panel with the wall, from 1024px */
+  --form-column: 48.1%;
+  --panel-radius: 30px;
+  --panel-heading-size: 36px;
+  --panel-heading-line: 38.88px;
+
+  /* Error pages */
+  --error-width: 720px;
+  --error-behind-size: min(74px + 29.5vw, 440px); /* the faint text behind the message */
+  --error-icon-size: 50px;
+  --error-title-size: clamp(31px, 19px + 2.6vw, 54px);
+  --error-text: 15px;
+  --error-line: 23px;
+  --error-button-height: 42px;
+}
+
+.dark.entry.entry-error {
+  --muted-foreground: oklch(0.7 0 0);
+}
+
+/* Room for fingers: the field gap is part of the "Forgot password?" tap area. */
+@media (pointer: coarse), (max-width: 640px) {
+  .dark.entry {
+    --field-gap: 20px;
+    --error-button-height: 44px;
+  }
+}
+
+/* Anything smaller than 16px in a field makes iPhones zoom in. */
+@media (max-width: 640px) {
+  .dark.entry {
+    --field-text: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dark.entry {
+    --form-above: 60px;
+    --form-half: 168px;
+  }
+}
+
+/* Blue glow: over the page on small screens, over the wall on wide ones. */
+.entry-glow {
+  background:
+    radial-gradient(56% 170px at 50% 0, rgb(150 195 235 / 0.09), transparent),
+    radial-gradient(100% 340px at 50% -10px, rgb(48 104 214 / 0.15), transparent);
+}
+
+.entry-panel-glow {
+  background:
+    radial-gradient(38% 150px at 50% 0, rgb(165 200 215 / 0.1), transparent),
+    radial-gradient(72% 380px at 50% -20px, rgb(46 92 170 / 0.22), transparent);
+}
+
+/* Keep the browser's own fill color out of saved emails and passwords, but
+   leave the rings that Tailwind draws for hover, focus and errors. */
+.entry input:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  box-shadow:
+    var(--tw-inset-ring-shadow),
+    inset 0 0 0 48px var(--card-solid),
+    var(--tw-ring-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry * {
+    transition: none !important;
+  }
+}
