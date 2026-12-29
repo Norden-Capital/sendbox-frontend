@@ -4,7 +4,6 @@ import { useRef } from "react"
 
 import { postApi } from "@/lib/callApi"
 import { ownPath } from "@/lib/ownPath"
-import { forgotPasswordOpen } from "@/lib/settings"
 
 import { authCopy } from "./authCopy"
 import {
@@ -110,11 +109,9 @@ export function LoginForm({
             placeholder={copy.passwordPlaceholder}
             defaultValue={values?.password}
             labelLink={
-              forgotPasswordOpen && (
-                <LabelLink href="/forgot-password" onNavigate={carryEmailOver}>
-                  {copy.forgot}
-                </LabelLink>
-              )
+              <LabelLink href="/forgot-password" onNavigate={carryEmailOver}>
+                {copy.forgot}
+              </LabelLink>
             }
           />
           <FormAlert />

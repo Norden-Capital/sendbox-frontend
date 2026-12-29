@@ -113,9 +113,6 @@ export const authCopy = {
   linkExpired: {
     title: "This link no longer works",
     lead: "It has expired or was already used. Ask for a new one to reset your password.",
-    /** While nobody can ask for one, see lib/settings.ts. */
-    leadClosed:
-      "It has expired or was already used. Ask your admin for a new one.",
     button: "Get a new link",
   },
   /** While and after looking at the link from an email. */

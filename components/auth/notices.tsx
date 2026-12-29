@@ -2,7 +2,6 @@ import Link from "next/link"
 
 import { entryButton } from "@/components/entry/entryStyles"
 import { Link2Icon } from "@/components/icons/iconsax"
-import { forgotPasswordOpen } from "@/lib/settings"
 
 import { authCopy } from "./authCopy"
 import { AuthLinks, AuthScreen, BackToSignIn } from "./authScreen"
@@ -10,16 +9,10 @@ import { AuthLinks, AuthScreen, BackToSignIn } from "./authScreen"
 export function LinkExpired() {
   const copy = authCopy.linkExpired
   return (
-    <AuthScreen
-      icon={Link2Icon}
-      title={copy.title}
-      lead={forgotPasswordOpen ? copy.lead : copy.leadClosed}
-    >
-      {forgotPasswordOpen && (
-        <Link href="/forgot-password" className={entryButton()}>
-          {copy.button}
-        </Link>
-      )}
+    <AuthScreen icon={Link2Icon} title={copy.title} lead={copy.lead}>
+      <Link href="/forgot-password" className={entryButton()}>
+        {copy.button}
+      </Link>
       <AuthLinks>
         <BackToSignIn />
       </AuthLinks>
