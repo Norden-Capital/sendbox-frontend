@@ -98,7 +98,8 @@
   }
 }
 
-/* Blue glow: over the page on small screens, over the wall on wide ones. */
+/* Blue glow: over the page on small screens, over the wall on wide ones. The
+   colors of the second one are in light.css. */
 .entry-glow {
   background:
     radial-gradient(56% 170px at 50% 0, rgb(150 195 235 / 0.09), transparent),
@@ -107,8 +108,8 @@
 
 .entry-panel-glow {
   background:
-    radial-gradient(38% 150px at 50% 0, rgb(165 200 215 / 0.1), transparent),
-    radial-gradient(72% 380px at 50% -20px, rgb(46 92 170 / 0.22), transparent);
+    radial-gradient(38% 150px at 50% 0, var(--light-core), transparent),
+    radial-gradient(72% 380px at 50% -20px, var(--light-wide), transparent);
 }
 
 /* Keep the browser's own fill color out of saved emails and passwords, but

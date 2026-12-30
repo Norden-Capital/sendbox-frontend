@@ -1,4 +1,5 @@
 import { type ApiResult, failure, readResult } from "./apiResult"
+import { saveFile } from "./saveFile"
 
 /**
  * Calls the API from the browser, through app/api. Nothing here ever throws:
@@ -6,7 +7,8 @@ import { type ApiResult, failure, readResult } from "./apiResult"
  */
 
 export type ApiPath = `/api/${string}`
-type Body = Record<string, string | null>
+/** Files go in a form, everything else as JSON. */
+type Body = object | FormData
 
 export function getApi<T>(path: ApiPath, signal?: AbortSignal) {
   return connected<T>(async () =>
@@ -32,12 +34,7 @@ export function downloadApi(path: ApiPath, fileName: string) {
     const response = await fetch(path, { cache: "no-store" })
     if (!response.ok) return readResult<null>(response)
 
-    const link = document.createElement("a")
-    link.href = URL.createObjectURL(await response.blob())
-    link.download = fileName
-    link.click()
-    // Not at once: the browser may still be reading it.
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+    saveFile(await response.blob(), fileName)
     return { ok: true, data: null }
   })
 }
@@ -80,15 +77,16 @@ async function send<T>(
     )
     if (!token.ok) return token
   }
+  const isForm = body instanceof FormData
+  const headers = new Headers({ "X-XSRF-TOKEN": readToken() })
+  // The browser names the type of a form itself, with the line between its parts.
+  if (!isForm) headers.set("Content-Type", "application/json")
   return readResult<T>(
     await fetch(path, {
       method,
       cache: "no-store",
-      headers: {
-        "Content-Type": "application/json",
-        "X-XSRF-TOKEN": readToken(),
-      },
-      body: body && JSON.stringify(body),
+      headers,
+      body: isForm ? body : body && JSON.stringify(body),
     })
   )
 }

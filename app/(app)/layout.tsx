@@ -1,14 +1,11 @@
-import { cookies } from "next/headers"
-
 import { Frame } from "@/components/app/frame"
 import { ErrorPage } from "@/components/errors/errorPage"
 import { unavailable } from "@/components/errors/errorPages"
-import { FRAME_COOKIE, readFrameView } from "@/lib/frameView"
 import { getMe } from "@/lib/session"
 
-import { geist } from "./font"
+import { outfit } from "./font"
 
-// The theme, the menu and the panels depend on who is asking.
+// The name in the header and the tiles beside the page depend on who is asking.
 export const instant = false
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -19,9 +16,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     return <ErrorPage page={unavailable} />
   }
 
-  const view = readFrameView((await cookies()).get(FRAME_COOKIE)?.value)
   return (
-    <Frame me={me.data} view={view} className={geist.variable}>
+    <Frame me={me.data} className={outfit.variable}>
       {children}
     </Frame>
   )

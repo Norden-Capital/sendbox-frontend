@@ -1,15 +1,17 @@
 import type { Metadata } from "next"
 
-import { accountCopy } from "@/components/account/accountCopy"
-import { AccountPage } from "@/components/account/accountPage"
+import { appPages } from "@/components/app/appPages"
+import { PageHeading } from "@/components/app/pageHeading"
 import { SignedInPage } from "@/components/app/signedInPage"
 
-export const metadata: Metadata = { title: accountCopy.title }
+const { name, path } = appPages.account
+
+export const metadata: Metadata = { title: name }
 
 export default function Page({ searchParams }: PageProps<"/account">) {
   return (
-    <SignedInPage path="/account" searchParams={searchParams}>
-      <AccountPage />
+    <SignedInPage path={path} searchParams={searchParams}>
+      <PageHeading>{name}</PageHeading>
     </SignedInPage>
   )
 }

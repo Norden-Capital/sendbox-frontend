@@ -1,0 +1,8 @@
+/*
+ * The blue light at the top of the room: over the wall on the sign-in page
+ * (entry.css) and over the signed-in pages (workspace.css).
+ */
+:root {
+  --light-core: rgb(165 200 215 / 0.1); /* the pale middle */
+  --light-wide: rgb(46 92 170 / 0.22); /* the blue around it */
+}

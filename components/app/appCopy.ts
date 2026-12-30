@@ -3,34 +3,28 @@ import { inTime } from "@/lib/words"
 
 /** The words that several signed-in pages share. Each page has its own file. */
 export const appCopy = {
-  frame: {
-    skip: "Skip to the page",
-    main: "Main",
-    you: "You",
-    menu: "Menu",
-    hideMenu: "Hide menu",
-    showMenu: "Show menu",
-    back: "Go back",
-    path: "Where you are",
-    info: "Info",
-    manage: "Manage",
-    users: "Users",
-    activity: "Activity log",
-    account: "My account",
-    signOut: "Sign out",
-    signingOut: "Signing out…",
-  },
-  buttons: {
+  skip: "Skip to the page",
+  sidebar: "Main",
+  settings: "Settings",
+  darkMode: "Dark mode",
+  lightMode: "Light mode",
+  close: "Close",
+  signOut: {
+    label: "Sign out",
+    title: "Confirm sign out",
+    text: "Are you sure you want to sign out?",
+    yes: "Yes, sign out",
     cancel: "Cancel",
-    close: "Close",
-    tryAgain: "Try again",
-    previous: "Previous",
-    next: "Next",
+    leaving: "Signing out…",
   },
-  actions: "Actions",
-  actionsFor: (name: string) => `Actions for ${name}`,
-  range: (from: number, to: number, of: number) => `${from} to ${to} of ${of}`,
-  showPassword: "Show password",
+  removal: {
+    title: "Confirm removal",
+    yes: "Yes, remove",
+    removing: "Removing…",
+    cancel: "Cancel",
+  },
+  roles: { OWNER: "Owner", MEMBER: "Member" },
+  news: { label: "Notifications", nothing: "Nothing new yet." },
 
   /** By field, then by the API's field code. */
   fields: {
@@ -97,15 +91,12 @@ export const appCopy = {
   otherProblem:
     "Something went wrong on our side. Wait a moment, then try again.",
 
-  failedText: "Wait a moment, then try again.",
-  denied: {
-    title: "You don't have access",
-    text: "Only the owner can open this page. Everything about your own account is in My account.",
-    button: "Go to My account",
-  },
+  denied: "You don't have access",
   sessionEnded: {
     title: "You've been signed out",
     text: "Your session has ended. Sign in again to carry on from this page. Changes you didn't save are gone.",
+    textKept:
+      "Your session has ended. Sign in again to carry on from this page. Your last changes are kept in this browser.",
     button: "Sign in",
   },
 }

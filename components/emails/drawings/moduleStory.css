@@ -1,0 +1,99 @@
+/*
+ * The moving demo of the builder. Its parts lie on a grid of 585 x 443, which is
+ * scaled to the box it gets: 716 x 541, or lower if its parent is lower.
+ * What is written here is its first moment; playModuleStory.ts moves the parts.
+ */
+/* The whole box around it has one flat color. */
+.storyBox {
+  --s-box: color-mix(in srgb, #e9e6e5, #1f1f1f var(--dark));
+  background: var(--s-box);
+}
+.story {
+  /* flat and quiet: light version first, dark one second */
+  --s-strip: color-mix(in srgb, #dcd8d7, #323232 var(--dark));
+  --s-button: color-mix(in srgb, #f4f2f1, #404040 var(--dark));
+  --s-button-edge: color-mix(in srgb, rgb(80 60 60 / 0.16), rgb(0 0 0 / 0.42) var(--dark));
+  --s-panel: color-mix(in srgb, #f3f1f0, #292929 var(--dark));
+  --s-email: color-mix(in srgb, #fdfcfc, #404040 var(--dark));
+  --s-raised: color-mix(in srgb, #e0dcdb, #404040 var(--dark));
+  --s-field: color-mix(in srgb, #e4e1e0, #1a1a1a var(--dark));
+  --s-hover: color-mix(in srgb, #e1dddc, #1a1a1a var(--dark));
+  --s-rule: color-mix(in srgb, #dfdbda, #343434 var(--dark));
+  --s-module: color-mix(in srgb, #fdfcfc, #404040 var(--dark));
+  --s-module-low: color-mix(in srgb, #e8e4e3, #323232 var(--dark));
+  --s-gray: color-mix(in srgb, #a5a09f, #666 var(--dark));
+  --s-ink: color-mix(in srgb, #343231, #f4f4f4 var(--dark));
+  --s-row: color-mix(in srgb, #4b4847, #b9b9b9 var(--dark));
+  --s-soft: color-mix(in srgb, #8b8685, #858585 var(--dark));
+  --s-icon: color-mix(in srgb, #6b6665, #b4b4b4 var(--dark));
+  --s-logo: color-mix(in srgb, #5667e6, #7d8bf7 var(--dark));
+  --s-logo-small: color-mix(in srgb, #6673de, #7480d6 var(--dark));
+  --s-text: color-mix(in srgb, #454241, #e2e2e2 var(--dark));
+  --s-tickets: color-mix(in srgb, #5b7595, #8ea6c4 var(--dark));
+  --s-area: color-mix(in srgb, #e3e8ee, #2c3844 var(--dark));
+  --s-area-line: color-mix(in srgb, #8fa3ba, #64829f var(--dark));
+  --s-area-ink: color-mix(in srgb, #7c96b4, #4c719c var(--dark));
+  --s-ghost-edge: color-mix(in srgb, #b9b3b1, #1b1b1b var(--dark));
+  --s-shadow: color-mix(in srgb, rgb(70 50 50 / 0.16), rgb(0 0 0 / 0.38) var(--dark));
+
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 716 / 541;
+  font-family: var(--font-geist-sans, inherit);
+}
+.storyStage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 585px;
+  height: 443px;
+  transform-origin: 0 0;
+  /* until it has its size, or it would jump */
+  visibility: hidden;
+}
+.storyLayer {
+  position: absolute;
+}
+.storyLayer[data-start="hidden"] {
+  opacity: 0;
+}
+.storyLayer svg {
+  position: relative;
+  display: block;
+  overflow: visible;
+}
+.storyLayer text {
+  font-family: inherit;
+}
+.storyLayer text[data-serif] {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.storySheet {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--s-panel);
+  box-shadow: 0 0 5px var(--s-shadow);
+}
+.storySheet[data-email] {
+  border-radius: 9px;
+  background: var(--s-email);
+}
+.storyGhost {
+  border-radius: 4.5px;
+  background: var(--s-ghost-edge);
+  box-shadow:
+    0 0 0 1px var(--s-ghost-edge),
+    0 2px 6px var(--s-shadow);
+}
+
+/* Without motion: the finished email, standing still */
+@media (prefers-reduced-motion: reduce) {
+  .storyLayer[data-end="shown"] {
+    opacity: 1;
+  }
+  .storyLayer[data-end="hidden"] {
+    opacity: 0;
+  }
+}

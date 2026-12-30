@@ -1,17 +1,24 @@
 import { cn } from "@/lib/utils"
 
+/** The SENDBOX symbol: an S in a shield. */
+export function Mark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 160 228"
+      fill="currentColor"
+      aria-hidden
+      className={className}
+    >
+      <path d="M0 29.82A1.3 1.3 0 0 1 .86 28.59L79.5 .58A1.5 1.5 0 0 1 80.5 .58L159.14 28.59A1.3 1.3 0 0 1 160 29.82V100.48A1.7 1.7 0 0 1 156.97 101.54A76.1 76.1 0 0 0 126.06 78.4A1.7 1.7 0 0 1 125 76.83V56.76A1.3 1.3 0 0 0 124.21 55.56L80.59 36.85A1.5 1.5 0 0 0 79.41 36.85L35.79 55.56A1.3 1.3 0 0 0 35 56.76V58.7A27.6 27.6 0 0 0 62.6 86.3H97.4A62.6 62.6 0 0 1 160 148.9V156.12A1.3 1.3 0 0 1 159.57 157.09L81.13 227.09A1.7 1.7 0 0 1 78.87 227.09L.43 157.09A1.3 1.3 0 0 1 0 156.12V108.71A1.7 1.7 0 0 1 3.01 107.63A77.1 77.1 0 0 0 33.93 130.27A1.7 1.7 0 0 1 35 131.85V140.42A1.3 1.3 0 0 0 35.44 141.39L79 180.21A1.5 1.5 0 0 0 81 180.21L123.38 142.45A1.5 1.5 0 0 0 123.81 140.89A27.6 27.6 0 0 0 97.4 121.3H62.6A62.6 62.6 0 0 1 0 58.7Z" />
+    </svg>
+  )
+}
+
 /** The SENDBOX symbol and name. Both are drawings, so no font is loaded for them. */
 export function Wordmark({ className }: { className?: string }) {
   return (
     <p className={cn("flex h-6 items-center gap-2.25", className)}>
-      <svg
-        viewBox="2 2 20 20"
-        fill="currentColor"
-        aria-hidden
-        className="size-5.25"
-      >
-        <path d="M7 2h10a5 5 0 0 1 5 5H12l10 6v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5h10L2 11V7a5 5 0 0 1 5-5z" />
-      </svg>
+      <Mark className="h-6" />
       {/* Geist SemiBold (SIL Open Font License) at 17px, turned into one shape. */}
       <svg
         viewBox="0 -1061 4738 1412"

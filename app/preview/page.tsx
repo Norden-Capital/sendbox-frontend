@@ -25,7 +25,7 @@ export function generateMetadata(): Metadata {
 export default function PreviewPage() {
   previewOnly()
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-12">
+    <main className="min-h-svh scheme-light bg-background px-5 py-12 *:mx-auto *:max-w-5xl">
       <h1 className="text-2xl font-semibold tracking-tight">Preview</h1>
       <p className="mt-1 mb-4 max-w-prose text-muted-foreground">
         Every page and state built so far. This page only exists on this
@@ -60,10 +60,13 @@ export default function PreviewPage() {
         <Group
           title="Signed in"
           links={[
-            ["/users", "Users"],
-            ["/users/invitations", "Invitations"],
-            ["/activity", "Activity log"],
+            ["/", "Dashboard"],
+            ["/emails", "Emails: saved emails"],
+            ["/emails/pre-built", "Emails: pre-built emails"],
+            ["/emails/editor/new", "Emails: the editor, still empty"],
+            ["/admin", "Admin, for the owner"],
             ["/account", "My account"],
+            ["/help", "Help"],
           ]}
         />
         <Group

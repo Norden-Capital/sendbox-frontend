@@ -8,6 +8,14 @@ import { apiFetch } from "./api"
 import { type ApiResult, failure } from "./apiResult"
 import { visitorHeaders } from "./backend"
 
+export type Preferences = {
+  theme: "SYSTEM" | "LIGHT" | "DARK"
+  dateFormat: "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY"
+  timeZone: string | null
+}
+
+export type Theme = Preferences["theme"]
+
 export type Me = {
   id: string
   email: string
@@ -15,11 +23,7 @@ export type Me = {
   firstName: string | null
   lastName: string | null
   role: "OWNER" | "MEMBER"
-  preferences: {
-    theme: "SYSTEM" | "LIGHT" | "DARK"
-    dateFormat: "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY"
-    timeZone: string | null
-  }
+  preferences: Preferences
   createdAt: string
 }
 

@@ -39,13 +39,27 @@ const CALLS = [
   "POST invitations/*/resend",
   "DELETE invitations/*",
   "GET activity",
+  "GET designs",
+  "POST designs",
+  "GET designs/*",
+  "PUT designs/*",
+  "DELETE designs/*",
+  "POST designs/*/copy",
+  "POST pictures",
+  "POST pictures/video",
 ].map((call) => new RegExp(`^${call.replaceAll("*", "[\\w-]+")}$`))
 
-/** A password check on a busy server takes a while. */
+/** A password check on a busy server takes a while, and so does the picture of a video. */
 const TIMEOUT_MS = 15_000
 
-/** Far more than any of these calls needs. */
-const MAX_BODY_BYTES = 64 * 1024
+const KB = 1024
+
+/** Far more than each call needs, or as much as the backend takes. */
+function mostBytes(path: string) {
+  // A picture of 4 MB, and what a form puts around it
+  if (path === "pictures") return (4 * KB + 64) * KB
+  return path.startsWith("designs") ? KB * KB : 64 * KB
+}
 
 const PASSED_BACK = ["Content-Type", "Content-Disposition", "Retry-After"]
 
@@ -67,7 +81,7 @@ async function passOn(
     if (value) headers.set(name, value)
   }
 
-  const body = method === "GET" ? undefined : await readBody(request)
+  const body = method === "GET" ? undefined : await readBody(request, mostBytes(path))
   if (body === null) {
     return problem(
       failure(413, "CONTENT_TOO_LARGE", "Content Too Large", "Too much data.")
@@ -98,7 +112,7 @@ async function passOn(
 export { passOn as DELETE, passOn as GET, passOn as POST, passOn as PUT }
 
 /** `null` when there is too much. Counts as it reads: a visitor can lie about the length. */
-async function readBody(request: Request) {
+async function readBody(request: Request, most: number) {
   const chunks: Uint8Array[] = []
   const reader = request.body?.getReader()
   let size = 0
@@ -106,7 +120,7 @@ async function readBody(request: Request) {
     const { done, value } = await reader.read()
     if (done) break
     size += value.length
-    if (size > MAX_BODY_BYTES) {
+    if (size > most) {
       await reader.cancel()
       return null
     }

@@ -1,0 +1,35 @@
+/*
+ * Colors of the builder's drawings, light version first and dark one second, as in
+ * app/workspace.css. They need the --dark of .workspace and fade together with it.
+ */
+.drawing {
+  --d-page: color-mix(in srgb, #fff, #262627 var(--dark));
+  --d-page-low: color-mix(in srgb, #f4f1f1, #1d1d1e var(--dark));
+  --d-edge: color-mix(in srgb, rgb(70 50 50 / 0.07), rgb(255 255 255 / 0.26) var(--dark));
+  --d-edge-low: color-mix(in srgb, rgb(70 50 50 / 0.14), rgb(255 255 255 / 0.07) var(--dark));
+  --d-line: color-mix(in srgb, #d8d3d2, #0f0f10 var(--dark));
+  --d-tile: color-mix(in srgb, #fff, #434346 var(--dark));
+  --d-tile-low: color-mix(in srgb, #efebeb, #2e2e30 var(--dark));
+  --d-tile-ink: color-mix(in srgb, #3a3838, #eceaea var(--dark));
+  --d-shadow: color-mix(in srgb, rgb(64 44 44 / 0.22), rgb(0 0 0 / 0.62) var(--dark));
+
+  /* The two colored sheets, and the strong blue of buttons and frames */
+  --d-blue: color-mix(in srgb, #a5c8f5, #265b99 var(--dark));
+  --d-blue-low: color-mix(in srgb, #86b1ea, #1b4271 var(--dark));
+  --d-blue-edge: color-mix(in srgb, #dcebff, #4f93e0 var(--dark));
+  --d-green: color-mix(in srgb, #a9dcc0, #246b4b var(--dark));
+  --d-green-low: color-mix(in srgb, #8ccaa8, #1a4e37 var(--dark));
+  --d-green-edge: color-mix(in srgb, #def5e8, #3f9f72 var(--dark));
+  --d-strong: color-mix(in srgb, #2f6fe0, #5b9bff var(--dark));
+
+  /* Where a module can be dropped */
+  --d-drop: color-mix(in srgb, #dce8f8, #1c2c40 var(--dark));
+  --d-drop-line: color-mix(in srgb, #6d9fe0, #4776ab var(--dark));
+  --d-drop-ink: color-mix(in srgb, #3a6cae, #6b9ed8 var(--dark));
+
+  /* The grain: dark specks on light paper, a little more of them in the dark */
+  --d-grain: color-mix(in srgb, rgb(60 40 40 / 0.16), rgb(0 0 0 / 0.5) var(--dark));
+
+  display: block;
+  overflow: visible;
+}

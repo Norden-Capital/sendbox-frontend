@@ -1,7 +1,9 @@
 import type { ApiError } from "@/lib/apiResult"
 
 import { appCopy } from "./appCopy"
-import type { FormAnswer } from "./form"
+
+/** What is wrong with each field, by the API's field code, or with all of it. */
+export type FormAnswer = { errors?: Record<string, string>; problem?: string }
 
 /** Any problem in our words, by the API's code. */
 export function problemText({ code, retryAfter }: ApiError) {
