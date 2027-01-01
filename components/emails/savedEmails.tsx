@@ -1,176 +1,526 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useRef, useState } from "react"
+import { Fragment, memo, useMemo, useRef, useState } from "react"
 
 import { api } from "@/components/app/api"
 import { dialogButton } from "@/components/app/dialog"
 import { sayProblem } from "@/components/app/messages"
 import { problemText } from "@/components/app/problems"
-import { RemovalQuestion } from "@/components/app/removalQuestion"
-import { useApi } from "@/components/app/useApi"
-import { pageForAddress, pageFrom, useQuery } from "@/components/app/useQuery"
+import { QueryLink } from "@/components/app/queryLink"
+import { Question } from "@/components/app/question"
+import { pageForAddress } from "@/components/app/useQuery"
 import { editorPage } from "@/components/editor/editorPages"
-import { hasOpenWork, workSaved } from "@/components/editor/openWork"
-import type { ApiError } from "@/lib/apiResult"
-import { type Design, designCopyPath, designPath } from "@/lib/designs"
-import type { Page } from "@/lib/people"
+import { useTabName } from "@/components/editor/useTabName"
+import { ChosenBar } from "@/components/folders/chosenBar"
+import { Crumbs } from "@/components/folders/crumbs"
+import { DragHand } from "@/components/folders/dragHand"
+import type { FolderWish } from "@/components/folders/folderCard"
+import { FolderList } from "@/components/folders/folderList"
+import { foldersCopy } from "@/components/folders/foldersCopy"
+import { ItemBox } from "@/components/folders/itemBox"
+import {
+  emailItem,
+  folderItem,
+  idsOf,
+  type Item,
+  itemsOf,
+  looseWay,
+  nameOfAll,
+  placeProblem,
+} from "@/components/folders/items"
+import { Lies } from "@/components/folders/lies"
+import { MoveWindow } from "@/components/folders/moveWindow"
+import { NameWindow } from "@/components/folders/nameWindow"
+import { openFolder, placeQuery, uncategorized } from "@/components/folders/placeQuery"
+import { TagsWindow } from "@/components/folders/tagsWindow"
+import { useChosen } from "@/components/folders/useChosen"
+import { useItemActions } from "@/components/folders/useItemActions"
+import { useItemDrag } from "@/components/folders/useItemDrag"
+import { TrashIcon } from "@/components/icons/iconsax"
+import { type Design, designCopyPath } from "@/lib/designs"
+import {
+  type Folder,
+  folderPath,
+  foldersPath,
+  type Inside,
+  itemsPath,
+  type Place,
+  type PlaceId,
+  type Step,
+} from "@/lib/folders"
+import { useLatest } from "@/lib/useLatest"
+import { cn } from "@/lib/utils"
 
 import { cardLink, EmailCard } from "./emailCard"
 import { savedColor } from "./emailColors"
 import { EmailOptions } from "./emailOptions"
 import { emailsCopy } from "./emailsCopy"
-import { emailsPages } from "./emailsPages"
-import { cardGrid, useCardWidth } from "./useCardWidth"
+import { newEmailIn } from "./emailsPages"
+import { cardGrid, useCardsInRow } from "./useCardWidth"
+import { isEmpty, usePlace, useScrollOfPlace } from "./usePlace"
 
 const copy = emailsCopy.saved
 
-/** As many as the API gives at once: every email comes with all that is in it. */
-const size = 25
+/** What is open over the page. Closed, it still says the same while it goes. */
+type Asked = { open: boolean } & (
+  | { what: "name"; folder?: Folder }
+  | { what: "move"; items: Item[] }
+  | { what: "tags"; folder: Folder }
+  | { what: "delete"; items: Item[]; inside: Inside }
+)
 
-/** All saved emails, the last changed first. Without any, `children`. */
+/**
+ * The saved emails: those in no folder, and then the folders. Or what is in one folder,
+ * or what a search has found in all of them. With nothing saved yet, `children`.
+ */
 export function SavedEmails({ children }: { children: React.ReactNode }) {
-  const [query, setQuery] = useQuery()
-  const page = pageFrom(query)
-  const { refresh, saving } = useLastSave()
-  const { data, error, reload, change } = useApi<Page<Design>>(
-    `/api/designs?kind=EMAIL&page=${page}&size=${size}`,
-    { refresh }
-  )
-  const list = useCardWidth(!!data?.items.length)
+  const [hasCards, setHasCards] = useState(false)
+  const [list, inRow] = useCardsInRow(hasCards)
+  const now = usePlace(inRow)
+  const { place, whole, isTop, isSplit, error, search, page, pages, saving } = now
+  const { setQuery, reload, change } = now
+  const hasAnyCard = !!place?.emails.items.length
+  if (hasCards !== hasAnyCard) setHasCards(hasAnyCard)
   const heading = useRef<HTMLHeadingElement>(null)
-  const [asked, setAsked] = useState<{ design: Design; open: boolean }>()
-  /** The id of the email that is being copied or removed */
-  const [busy, setBusy] = useState<string>()
+  const root = useScrollOfPlace(place, search, page, heading)
+  const isLoose = place?.path === looseWay
+  useTabName(
+    place?.folder?.name ?? (isLoose ? foldersCopy.uncategorized : copy.tabTitle)
+  )
 
-  function say(error: ApiError) {
-    sayProblem(error.code === "NOT_FOUND" ? copy.gone : problemText(error))
+  const here = place?.folder?.id ?? null
+  const items = useMemo(
+    () => (place ? itemsOf(place, isSplit) : []),
+    [place, isSplit]
+  )
+  const { chosen, isChosen, letGo, onClickCapture } = useChosen(
+    items,
+    `${search || here || isLoose}#${page}`
+  )
+  const { move, remove, paint } = useItemActions({
+    place: whole,
+    isSearch: !!search,
+    change,
+    reload,
+  })
+  const [asked, setAsked] = useState<Asked>()
+  const [busy, setBusy] = useState(false)
+  const close = () => setAsked((old) => old && { ...old, open: false })
+
+  /** From the top to a folder on this page, or on the way to it */
+  function wayTo(id: PlaceId): Step[] {
+    if (!place || !id) return []
+    const folder = place.folders.find((folder) => folder.id === id)
+    if (!folder) {
+      return place.path.slice(0, place.path.findIndex((step) => step.id === id) + 1)
+    }
+    return [...wayOf(place, search, folder.parentId), folder]
+  }
+
+  async function moveAll(items: Item[], to: Step[]) {
+    letGo()
+    const isLast = !search && items.length === place?.emails.items.length
+    await move(items, to)
+    if (isLast && page > 0) setQuery({ page: pageForAddress(page - 1) }, true)
+  }
+
+  const { drag, hand, onPointerDown } = useItemDrag({
+    getItems: (id) => (isChosen(id) ? chosen : items.filter((item) => item.id === id)),
+    canDrop: (items, to) =>
+      items.some(({ parentId }) => parentId !== to) &&
+      !wayTo(to).some(({ id }) => items.some((item) => item.id === id)),
+    onDrop: (items, to) => void moveAll(items, wayTo(to)),
+  })
+  const held = new Set(drag?.items.map(({ id }) => id))
+
+  async function askToDelete(items: Item[]) {
+    let inside: Inside = { emails: 0, folders: 0 }
+    if (items.some(({ kind }) => kind === "folder")) {
+      const counted = await api.post<Inside>(itemsPath("count"), idsOf(items))
+      if (!counted.ok) {
+        sayProblem(placeProblem(counted.error))
+        return reload()
+      }
+      inside = counted.data
+    }
+    setAsked({ what: "delete", items, inside, open: true })
+  }
+
+  async function removeAll(items: Item[]) {
+    if (busy) return
+    setBusy(true)
+    const isLast = !search && items.length === place?.emails.items.length
+    const isRemoved = await remove(items)
+    setBusy(false)
+    close()
+    if (!isRemoved) return
+    letGo()
+    // Its three dots are gone, so the keyboard goes on from the top.
+    heading.current?.focus({ preventScroll: true })
+    if (isLast && page > 0) setQuery({ page: pageForAddress(page - 1) }, true)
   }
 
   async function makeCopy({ id }: Design) {
     if (busy) return
-    setBusy(id)
+    setBusy(true)
     const copied = await api.post<Design>(designCopyPath(id))
-    setBusy(undefined)
-    if (!copied.ok) say(copied.error)
+    setBusy(false)
+    if (!copied.ok) {
+      const { error } = copied
+      sayProblem(error.code === "NOT_FOUND" ? copy.gone : problemText(error))
+    }
     // The last changed is the first on the first page.
     if (copied.ok && page > 0) setQuery({ page: null })
     else reload()
   }
 
-  async function remove({ id }: Design) {
-    if (busy) return
-    setBusy(id)
-    const removed = await api.delete(designPath(id))
-    setBusy(undefined)
-    setAsked((old) => old && { ...old, open: false })
-    if (!removed.ok) say(removed.error)
-    if (!removed.ok && removed.error.code !== "NOT_FOUND") return
-    // Its three dots are gone, so the keyboard goes on from the top.
-    heading.current?.focus()
-    if (page > 0 && data?.items.length === 1) {
-      return setQuery({ page: pageForAddress(page - 1) }, true)
+  const onPaint = useLatest(paint)
+  const onFolderWish = useLatest((wish: FolderWish, folder: Folder) => {
+    if (wish === "rename") setAsked({ what: "name", folder, open: true })
+    if (wish === "tags") setAsked({ what: "tags", folder, open: true })
+    if (wish === "move") {
+      setAsked({ what: "move", items: [folderItem(folder)], open: true })
     }
-    change((old) => ({
-      ...old,
-      items: old.items.filter((each) => each.id !== id),
-      total: old.total - 1,
-    }))
-    reload()
-  }
+    if (wish === "delete") void askToDelete([folderItem(folder)])
+  })
+  const onEmailWish = useLatest((wish: EmailWish, email: Design) => {
+    if (wish === "copy") void makeCopy(email)
+    if (wish === "move") {
+      setAsked({ what: "move", items: [emailItem(email)], open: true })
+    }
+    if (wish === "delete") void askToDelete([emailItem(email)])
+  })
 
   if (error) {
     return (
-      <div className="flex h-full flex-col items-center justify-center pb-20 text-center">
-        <p className="text-[17px]/6 text-ink">{copy.problem}</p>
-        <p className="mt-1">{problemText(error)}</p>
-        <button
-          type="button"
-          onClick={reload}
-          className={`mt-4 ${dialogButton("strong")}`}
-        >
+      <Note title={copy.problem} text={problemText(error)}>
+        <button type="button" onClick={reload} className={dialogButton("strong")}>
           {copy.again}
         </button>
-      </div>
+      </Note>
     )
   }
-  if (!data) return null
-  // The first one is just on its way.
-  if (!data.total) return saving ? null : children
+  if (!place || !whole) return null
+  const empty = isEmpty(place)
+  if (isEmpty(whole) && (isTop || isLoose)) return saving ? null : children
 
-  const pages = Math.ceil(data.total / size)
-  const go = (to: number) => setQuery({ page: pageForAddress(to) })
-  return (
-    <div className="relative flex min-h-full flex-col pt-3.5 pr-[calc(var(--edge)-8px)] pb-7.5 pl-1">
-      <div className="flex items-center gap-2.5">
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="text-[17px]/6 text-ink outline-none"
-        >
-          {copy.list}
-        </h1>
-        <p className="rounded-full bg-hover px-2.5 py-0.5 text-[13px]/5 text-ink">
-          <span aria-hidden>{data.total}</span>
-          <span className="sr-only">{copy.count(data.total)}</span>
-        </p>
-        <Link
-          href={emailsPages.newEmail}
-          className={`ml-auto ${dialogButton("strong")}`}
-        >
-          {copy.newEmail.name}
-        </Link>
-      </div>
-      <ul ref={list} className={`mt-3 ${cardGrid}`}>
-        {data.items.map((design) => (
-          <EmailCard
-            key={design.id}
-            name={design.name}
-            email={design.content}
-            color={savedColor}
-            title={
-              <Link href={editorPage(design.id)} className={cardLink}>
-                {design.name}
-              </Link>
+  const { folders, emails } = place
+  const go = (to: number) => setQuery({ [placeQuery.page]: pageForAddress(to) })
+  // With keys, both lists stay the same when they change places.
+  const folderList = (
+    <Fragment key="folders">
+      {isSplit && <Heading name={foldersCopy.folders} count={folders.length} />}
+      {folders.length > 0 && (
+        <FolderList
+          folders={folders}
+          pathOf={
+            search ? (folder) => wayOf(place, search, folder.parentId) : undefined
+          }
+          isChosen={isChosen}
+          held={drag && held}
+          over={drag?.over}
+          onWish={onFolderWish}
+          onPaint={onPaint}
+        />
+      )}
+      {place.moreFolders && <p className="mb-4">{foldersCopy.search.more}</p>}
+    </Fragment>
+  )
+  const emailList = (
+    <Fragment key="emails">
+      {isSplit && (
+        <Heading name={foldersCopy.uncategorized} count={emails.total}>
+          {emails.total > inRow && (
+            <QueryLink
+              change={openFolder(uncategorized)}
+              className="ml-auto rounded-lg text-sm/4.5 text-muted-foreground outline-offset-4 outline-ring hover:text-ink focus-visible:outline-2"
+            >
+              {foldersCopy.seeAll}
+              <span className="sr-only">: {foldersCopy.uncategorized}</span>
+            </QueryLink>
+          )}
+        </Heading>
+      )}
+      <ul ref={list} aria-label={foldersCopy.emails} className={`mt-3 ${cardGrid}`}>
+        {emails.items.map((email) => (
+          <SavedCard
+            key={email.id}
+            email={email}
+            path={
+              search
+                ? email.folderId
+                  ? wayOf(place, search, email.folderId)
+                  : looseWay
+                : undefined
             }
-            action={
-              <EmailOptions
-                name={design.name}
-                onCopy={() => makeCopy(design)}
-                onRemove={() => setAsked({ design, open: true })}
-              />
-            }
+            chosen={isChosen(email.id)}
+            held={held.has(email.id)}
+            onWish={onEmailWish}
           />
         ))}
       </ul>
-      {asked && (
-        <RemovalQuestion
-          open={asked.open}
-          text={copy.removal(asked.design.name)}
-          busy={busy === asked.design.id}
-          onYes={() => remove(asked.design)}
-          onCancel={() => setAsked({ ...asked, open: false })}
-        />
-      )}
-      {(pages > 1 || page > 0) && (
+      {!isSplit && (pages > 1 || page > 0) && (
         <nav
           aria-label={copy.pages}
           className="mt-8 flex items-center justify-center gap-3"
         >
-          <Step off={page <= 0} onClick={() => go(Math.min(page, pages) - 1)}>
+          <PageStep off={page <= 0} onClick={() => go(Math.min(page, pages) - 1)}>
             {copy.before}
-          </Step>
+          </PageStep>
           <span>{copy.pageOf(page + 1, pages)}</span>
-          <Step off={page >= pages - 1} onClick={() => go(page + 1)}>
+          <PageStep off={page >= pages - 1} onClick={() => go(page + 1)}>
             {copy.next}
-          </Step>
+          </PageStep>
         </nav>
+      )}
+    </Fragment>
+  )
+  return (
+    <div
+      ref={root}
+      onClickCapture={onClickCapture}
+      onPointerDown={onPointerDown}
+      onMouseDown={(event) => {
+        // With Shift, the browser would mark all words up to here.
+        if (event.shiftKey) event.preventDefault()
+      }}
+      onDragStart={(event) => event.preventDefault()}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && chosen.length) letGo()
+      }}
+      className={cn(
+        "relative flex min-h-full flex-col pt-3.5 pr-[calc(var(--edge)-8px)] pb-7.5 pl-1",
+        drag && "cursor-grabbing select-none [&_*]:cursor-grabbing!"
+      )}
+    >
+      <div className="flex min-h-9.5 items-center gap-2.5">
+        {search ? (
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="min-w-0 truncate py-1 text-[17px]/6 text-ink outline-none"
+          >
+            {foldersCopy.search.title(search)}
+          </h1>
+        ) : (
+          <Crumbs path={place.path} over={drag?.over} heading={heading} />
+        )}
+        {!isSplit && emails.total > 0 && (
+          <p className="shrink-0 rounded-full bg-hover px-2.5 py-0.5 text-[13px]/5 text-ink">
+            <span aria-hidden>{emails.total}</span>
+            <span className="sr-only">
+              {foldersCopy.all({ emails: emails.total, folders: 0 })}
+            </span>
+          </p>
+        )}
+        <div className="ml-auto flex shrink-0 gap-2.5">
+          {search ? (
+            <button
+              type="button"
+              onClick={() => setQuery({ [placeQuery.search]: null, page: null }, true)}
+              className={dialogButton("quiet")}
+            >
+              {foldersCopy.search.clear}
+            </button>
+          ) : (
+            <>
+              {!isLoose && (
+                <button
+                  type="button"
+                  onClick={() => setAsked({ what: "name", open: true })}
+                  className={dialogButton("quiet")}
+                >
+                  {foldersCopy.newFolder}
+                </button>
+              )}
+              <Link href={newEmailIn(here)} className={dialogButton("strong")}>
+                {copy.newEmail.name}
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+      <p role="status" className="sr-only">
+        {search &&
+          foldersCopy.search.count({ emails: emails.total, folders: folders.length })}
+      </p>
+      {isSplit ? [emailList, folderList] : [folderList, emailList]}
+      {empty && !search && (
+        <Note {...(isLoose ? foldersCopy.noneLoose : foldersCopy.empty)}>
+          <Link href={newEmailIn(here)} className={dialogButton("quiet")}>
+            {copy.newEmail.name}
+          </Link>
+        </Note>
+      )}
+      {empty && search && (
+        <Note
+          title={foldersCopy.search.nothing}
+          text={foldersCopy.search.nothingText}
+        />
+      )}
+      {chosen.length > 0 && (
+        <ChosenBar
+          count={chosen.length}
+          onMove={() => setAsked({ what: "move", items: chosen, open: true })}
+          onDelete={() => void askToDelete(chosen)}
+          onDone={() => {
+            letGo()
+            heading.current?.focus({ preventScroll: true })
+          }}
+        />
+      )}
+      {drag && <DragHand drag={drag} ref={hand} />}
+      {asked?.what === "name" && (
+        <NameWindow
+          folder={asked.folder}
+          open={asked.open}
+          onName={(name) =>
+            asked.folder
+              ? api.put<Folder>(folderPath(asked.folder.id), { name })
+              : api.post<Folder>(foldersPath, { name, parentId: here })
+          }
+          onDone={() => {
+            close()
+            reload()
+          }}
+          onClose={close}
+        />
+      )}
+      {asked?.what === "move" && (
+        <MoveWindow
+          items={asked.items}
+          open={asked.open}
+          onMove={(to) => {
+            close()
+            void moveAll(asked.items, to)
+          }}
+          onClose={close}
+        />
+      )}
+      {asked?.what === "tags" && (
+        <TagsWindow
+          folder={asked.folder}
+          open={asked.open}
+          onChange={reload}
+          onClose={close}
+        />
+      )}
+      {asked?.what === "delete" && (
+        <Question
+          words={foldersCopy.deleting}
+          Icon={TrashIcon}
+          open={asked.open}
+          text={foldersCopy.deleting.text(
+            nameOfAll(asked.items),
+            asked.items.length,
+            asked.inside
+          )}
+          busy={busy}
+          onYes={() => void removeAll(asked.items)}
+          onCancel={close}
+        />
       )}
     </div>
   )
 }
 
-function Step({ off, onClick, ...props }: { off: boolean } & React.ComponentProps<"button">) {
+const top: Step[] = []
+
+/** The way to where something lies. Always the same one for the same answer. */
+function wayOf({ path, paths }: Place, search: string, id: PlaceId): Step[] {
+  if (!search) return path
+  return (id && paths[id]) || top
+}
+
+type EmailWish = "copy" | "move" | "delete"
+
+/** Drawn again only when something about this one has changed: an email is heavy. */
+const SavedCard = memo(function SavedCard({
+  email,
+  path,
+  chosen,
+  held,
+  onWish,
+}: {
+  email: Design
+  /** For a hit of a search: where it lies */
+  path?: Step[]
+  chosen: boolean
+  held: boolean
+  onWish: (wish: EmailWish, email: Design) => void
+}) {
+  const { id, name, content } = email
+  return (
+    <EmailCard
+      id={id}
+      name={name}
+      email={content}
+      color={savedColor}
+      chosen={chosen}
+      held={held}
+      box={<ItemBox name={name} chosen={chosen} className="top-1.5 left-1.5 size-10" />}
+      note={path && <Lies path={path} />}
+      title={
+        <Link href={editorPage(id)} draggable={false} className={cardLink}>
+          {name}
+        </Link>
+      }
+      action={
+        <EmailOptions
+          name={name}
+          onCopy={() => onWish("copy", email)}
+          onMove={() => onWish("move", email)}
+          onDelete={() => onWish("delete", email)}
+        />
+      }
+    />
+  )
+})
+
+/** At the top: above the emails in no folder, and above the folders */
+function Heading({
+  name,
+  count,
+  children,
+}: {
+  name: string
+  count: number
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="mt-4 flex items-center gap-2.5 text-ink">
+      <h2 className="text-[15.5px]/6">{name}</h2>
+      <p className="rounded-full bg-hover px-2.25 text-[12.5px]/5">{count}</p>
+      {children}
+    </div>
+  )
+}
+
+/** Instead of a list */
+function Note({
+  title,
+  text,
+  children,
+}: {
+  title: string
+  text: string
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center pb-20 text-center">
+      <p className="text-[17px]/6 text-ink">{title}</p>
+      <p className="mt-1 mb-4">{text}</p>
+      {children}
+    </div>
+  )
+}
+
+function PageStep({
+  off,
+  onClick,
+  ...props
+}: { off: boolean } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
@@ -180,24 +530,4 @@ function Step({ off, onClick, ...props }: { off: boolean } & React.ComponentProp
       className="tile h-(--tile-size) cursor-pointer px-3.5 text-ink outline-ring hover:tile-lit focus-visible:outline-2 aria-disabled:cursor-default aria-disabled:opacity-50"
     />
   )
-}
-
-/** Whoever comes from the editor may be faster than the last save. */
-function useLastSave() {
-  const [refresh, setRefresh] = useState(0)
-  const [saving, setSaving] = useState(true)
-  useEffect(() => {
-    let gone = false
-    const wasOpen = hasOpenWork()
-    void workSaved().then(() => {
-      if (gone) return
-      setSaving(false)
-      if (wasOpen) setRefresh((n) => n + 1)
-    })
-    return () => {
-      gone = true
-      setSaving(true)
-    }
-  }, [])
-  return { refresh, saving }
 }

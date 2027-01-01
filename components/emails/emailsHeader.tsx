@@ -2,17 +2,21 @@
 
 import Link from "next/link"
 
+import { QuerySearch } from "@/components/app/querySearch"
 import { SearchField } from "@/components/app/searchField"
 import { segment, segments } from "@/components/app/segments"
+import { foldersCopy } from "@/components/folders/foldersCopy"
 
 import { emailsCopy } from "./emailsCopy"
 import { emailsPages } from "./emailsPages"
 import { searchPreBuilt, usePreBuiltSearch } from "./preBuiltSearch"
+import { useSearchable } from "./savedPlace"
 
 const { tabs, preBuilt } = emailsCopy
 
-/** Saved or Pre-built, and on Pre-built also the search. */
+/** Saved or Pre-built, and the search of each. */
 export function EmailsHeader({ here }: { here: string }) {
+  const searchable = useSearchable()
   if (here !== emailsPages.saved && here !== emailsPages.preBuilt) return null
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2 pl-6">
@@ -21,6 +25,12 @@ export function EmailsHeader({ here }: { here: string }) {
         <Tab here={here} path={emailsPages.preBuilt} name={tabs.preBuilt} />
       </nav>
       {here === emailsPages.preBuilt && <Search />}
+      {here === emailsPages.saved && searchable && (
+        <QuerySearch
+          label={foldersCopy.search.label}
+          className="ml-2 max-w-105 flex-1"
+        />
+      )}
     </div>
   )
 }

@@ -37,6 +37,11 @@ export function EmailCard({
   height = 236,
   title,
   action,
+  id,
+  box,
+  note,
+  chosen = false,
+  held = false,
 }: Look & {
   color: string
   section?: boolean
@@ -45,13 +50,33 @@ export function EmailCard({
   /** The name, as a link with `cardLink` */
   title: React.ReactNode
   action: React.ReactNode
+  /** Of one that can be chosen and dragged: see components/folders */
+  id?: string
+  /** What chooses it, in the corner */
+  box?: React.ReactNode
+  /** Below the name */
+  note?: React.ReactNode
+  chosen?: boolean
+  /** In the hand now */
+  held?: boolean
 }) {
   const { ref, stage, arrived } = useFrameTurn<HTMLLIElement>(section ? 1 : 2)
   const look = { email, name, onArrived: arrived }
   return (
-    <li ref={ref} className="group/card relative w-[calc(var(--card)*1px)]">
+    <li
+      ref={ref}
+      data-item={id}
+      className={cn(
+        "group/card relative w-[calc(var(--card)*1px)]",
+        id && "transition-opacity duration-150 select-none motion-reduce:transition-none",
+        held && "opacity-40"
+      )}
+    >
       <div
-        className="relative overflow-hidden rounded-[18px] after:absolute after:inset-0 after:rounded-[18px] after:border-3 after:border-transparent after:transition-colors after:duration-150 group-hover/card:after:border-aim group-has-[.cardLink:focus-visible]/card:after:border-aim motion-reduce:after:transition-none"
+        className={cn(
+          "relative overflow-hidden rounded-[18px] after:absolute after:inset-0 after:rounded-[18px] after:border-3 after:border-transparent after:transition-colors after:duration-150 group-hover/card:after:border-aim group-has-[.cardLink:focus-visible]/card:after:border-aim motion-reduce:after:transition-none",
+          chosen && "after:border-pick! after:bg-pick/15"
+        )}
         style={{ height: px(height), background: color }}
       >
         {/* Not quite 0 while it loads: at 0 the browser would only start to draw
@@ -71,8 +96,17 @@ export function EmailCard({
           </div>
         )}
       </div>
-      <div className="mt-2.75 flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-[15.5px]/5.25 text-ink">{title}</p>
+      {box}
+      <div className="mt-2.75 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p
+            title={name}
+            className="truncate text-[clamp(14.5px,calc(var(--card)*0.064px),15.5px)]/5.25 text-ink"
+          >
+            {title}
+          </p>
+          {note}
+        </div>
         {action}
       </div>
     </li>

@@ -4,7 +4,6 @@ import Link from "next/link"
 
 import { Hint } from "@/components/app/hint"
 import { Mark } from "@/components/brand/wordmark"
-import { emailsPages } from "@/components/emails/emailsPages"
 import type { Screen } from "@/components/emails/emailFrame"
 import {
   ArrowLeft2Icon,
@@ -33,6 +32,7 @@ export function TopBar({
   editor,
   name,
   onName,
+  closesTo,
   saving,
   onSaveAgain,
   screen,
@@ -42,6 +42,7 @@ export function TopBar({
   editor: Editor
   name: string
   onName: (name: string) => void
+  closesTo: string
   saving: SaveState
   onSaveAgain: () => void
   screen: Screen
@@ -56,7 +57,7 @@ export function TopBar({
         side="bottom"
         aria-label={copy.back}
         className="tile tile-button size-9 text-icon [&_svg]:size-5.25"
-        render={<Link href={emailsPages.saved} />}
+        render={<Link href={closesTo} />}
       >
         <ArrowLeft2Icon />
       </Hint>

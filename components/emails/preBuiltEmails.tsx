@@ -223,7 +223,7 @@ function ReadyCard({
           prefetch={false}
           className={cn(
             cardButton,
-            "px-3.5 group-hover/card:bg-ink group-hover/card:text-on-ink group-focus-within/card:bg-ink group-focus-within/card:text-on-ink"
+            "px-3 group-hover/card:bg-ink group-hover/card:text-on-ink group-focus-within/card:bg-ink group-focus-within/card:text-on-ink"
           )}
         >
           {copy.use}

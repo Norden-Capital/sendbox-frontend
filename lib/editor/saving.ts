@@ -34,6 +34,7 @@ export function startSaving({
   start,
   saved,
   sent,
+  folderId,
   calls,
   byHand = false,
   keep,
@@ -43,6 +44,8 @@ export function startSaving({
   start?: Work
   saved?: Saved
   sent?: Sent
+  /** Where a new one goes, and also what is saved as a new one */
+  folderId?: string | null
   calls: DesignCalls
   /** Only when somebody asks for it: `change` and then `now`. Nothing by itself. */
   byHand?: boolean
@@ -91,7 +94,7 @@ export function startSaving({
     keepWanted()
     const answer = saved
       ? await calls.save(saved, work)
-      : await calls.create(work.id!, work)
+      : await calls.create(work.id!, work, folderId)
     if (answer.ok) {
       arrived(work, { ...saved, ...answer.data } as Saved)
       return finish()

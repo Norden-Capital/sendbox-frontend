@@ -1,0 +1,409 @@
+/*
+ * The living folder of the saved emails: see components/folders/folderDrawing.tsx.
+ * A glass back, papers, and a front that leans forward when somebody points at it.
+ * Only "transform" and "opacity" move. Like in workspace.css, each color has its light
+ * version first and its dark one second.
+ */
+
+/* Where the mouse is. Not inherited, so that a move never restyles the whole drawing. */
+@property --x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tx {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --ty {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.folder {
+  --f-back-1: color-mix(in srgb, #dcdee4, #4a4f5e var(--dark));
+  --f-back-2: color-mix(in srgb, #eeeff3, #1d1f26 var(--dark));
+  --f-rim: color-mix(
+    in srgb,
+    rgb(255 255 255 / 0.9),
+    rgb(255 255 255 / 0.34) var(--dark)
+  );
+  --f-sheet: color-mix(in srgb, #fff, #f6f7fa var(--dark));
+  --f-behind: color-mix(
+    in srgb,
+    rgb(255 255 255 / 0.62),
+    rgb(214 222 240 / 0.42) var(--dark)
+  );
+  --f-front-1: color-mix(in srgb, #fff, #5d6271 var(--dark));
+  --f-front-2: color-mix(in srgb, #f8f8fb, #383b45 var(--dark));
+  --f-front-3: color-mix(in srgb, #e3e5eb, #212329 var(--dark));
+  --f-lip: color-mix(in srgb, #fff, rgb(255 255 255 / 0.6) var(--dark));
+  --f-sheen: color-mix(
+    in srgb,
+    rgb(255 255 255 / 0),
+    rgb(190 212 255 / 0.3) var(--dark)
+  );
+  --f-edge: color-mix(
+    in srgb,
+    rgb(19 20 24 / 0.06),
+    rgb(255 255 255 / 0.1) var(--dark)
+  );
+  --f-cast: color-mix(in srgb, rgb(30 34 50 / 0.17), rgb(0 0 0 / 0.6) var(--dark));
+  --f-deep: color-mix(in srgb, rgb(30 34 50 / 0.12), rgb(0 0 0 / 0.6) var(--dark));
+  --f-out: color-mix(in srgb, rgb(30 34 50 / 0.1), rgb(0 0 0 / 0.6) var(--dark));
+  --f-halo: color-mix(in srgb, transparent, rgb(120 155 230 / 0.2) var(--dark));
+  --f-name: color-mix(in srgb, #131418, #fff var(--dark));
+  --f-count: color-mix(in srgb, #45464d, #dfe0e6 var(--dark));
+  --f-inside: color-mix(
+    in srgb,
+    rgb(255 255 255 / 0.95),
+    rgb(150 186 255 / 0.75) var(--dark)
+  );
+  --f-edge-light: color-mix(
+    in srgb,
+    rgb(60 120 245 / 0.75),
+    rgb(178 208 255 / 0.95) var(--dark)
+  );
+  --f-spot: color-mix(
+    in srgb,
+    rgb(90 145 255 / 0.13),
+    rgb(176 204 255 / 0.17) var(--dark)
+  );
+  --round: 11.6% / 16.5%;
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 250 / 176;
+  border-radius: var(--round);
+  /* Kept as a finished picture. Otherwise some screens draw every folder again at each
+     step of scrolling, and with 50 of them that stutters. */
+  will-change: transform;
+  perspective: 900px;
+  perspective-origin: 50% 0;
+}
+
+/* In a color: three tones of it, and all the rest follows from them. They are the same
+   in light and dark, only its glow is stronger in the dark. The words have at least
+   4.5:1 everywhere they can stand: see tagMark.tsx for the small ones. */
+.folder[data-color] {
+  --f-back-1: color-mix(in oklab, var(--c-1) 78%, var(--c-2));
+  --f-back-2: var(--c-3);
+  --f-rim: color-mix(in srgb, var(--c-1) 35%, rgb(255 255 255 / 0.75));
+  --f-sheet: #fff;
+  --f-behind: color-mix(in srgb, var(--c-1) 30%, rgb(255 255 255 / 0.7));
+  --f-front-1: var(--c-1);
+  --f-front-2: var(--c-2);
+  --f-front-3: var(--c-3);
+  --f-lip: color-mix(in srgb, var(--c-1) 20%, rgb(255 255 255 / 0.95));
+  --f-sheen: rgb(255 255 255 / 0.28);
+  --f-edge: color-mix(in srgb, var(--c-1) 45%, transparent);
+  --f-cast: color-mix(in srgb, color-mix(in oklab, var(--c-3), #000 55%) 55%, transparent);
+  --f-deep: color-mix(in srgb, color-mix(in oklab, var(--c-3), #000 45%) 50%, transparent);
+  --f-halo: color-mix(in srgb, var(--c-2) calc(14% + 0.14 * var(--dark)), transparent);
+  --f-name: #fff;
+  --f-count: #fff;
+  --f-inside: color-mix(in srgb, var(--c-1) 35%, rgb(255 255 255 / 0.95));
+  --f-edge-light: #fff;
+  --f-spot: rgb(255 255 255 / 0.05);
+  --f-tag: rgb(0 0 0 / 0.26);
+  --f-tag-word: #fff;
+  --ink: #fff;
+  --hover: rgb(0 0 0 / 0.16);
+}
+.folder[data-color="red"] {
+  --c-1: #f19a93;
+  --c-2: #c0423b;
+  --c-3: #98302b;
+}
+.folder[data-color="orange"] {
+  --c-1: #f4b683;
+  --c-2: #ac5511;
+  --c-3: #8c440f;
+}
+/* The one that is too light for white words */
+.folder[data-color="yellow"] {
+  --c-1: #fbe7a1;
+  --c-2: #e6bd42;
+  --c-3: #cda02a;
+  --f-name: #2b2105;
+  --f-count: #2b2105;
+  --f-tag: rgb(255 255 255 / 0.5);
+  --f-tag-word: #2b2105;
+  --ink: #2b2105;
+  --hover: rgb(0 0 0 / 0.1);
+}
+.folder[data-color="green"] {
+  --c-1: #8fd0a0;
+  --c-2: #2a7842;
+  --c-3: #1f5f35;
+}
+.folder[data-color="blue"] {
+  --c-1: #8fbcff;
+  --c-2: #2c66d9;
+  --c-3: #1c4dbd;
+}
+.folder[data-color="purple"] {
+  --c-1: #c0aaf5;
+  --c-2: #7553c8;
+  --c-3: #5838a2;
+}
+.folder[data-color="pink"] {
+  --c-1: #f2a9cd;
+  --c-2: #b83f77;
+  --c-3: #932f5f;
+}
+.folder[data-color="gray"] {
+  --c-1: #bdbcc1;
+  --c-2: #6b6a71;
+  --c-3: #4b4a51;
+}
+
+.folderName {
+  color: var(--f-name);
+  font-size: clamp(14.5px, calc(var(--card) * 0.064px), 17px);
+  line-height: 1.32;
+}
+.folderHolds {
+  color: var(--f-count);
+  font-size: clamp(12.5px, calc(var(--card) * 0.054px), 14.5px);
+  line-height: 1.34;
+}
+.folderTags {
+  /* Below the three dots, there is room for them too. */
+  margin: 6px -26px 0 0;
+  color: var(--f-count);
+}
+
+/* Chosen, or about to take what is in the hand: a ring that is clear around every
+   color, also around blue, with the ground of the page between them. */
+.folder:is([data-chosen], [data-takes])::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 3px solid color-mix(in srgb, #2563eb, #7fabff var(--dark));
+  border-radius: calc(11.6% + 4px) / calc(16.5% + 4px);
+  pointer-events: none;
+}
+
+.folderBody,
+.folderBody > *,
+.folderFront > * {
+  position: absolute;
+  inset: 0;
+}
+/* Behind the words and the buttons. They stay flat, so they are always sharp. */
+.folderBody {
+  z-index: -1;
+  pointer-events: none;
+  transform-origin: 50% 60%;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.folderBody svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.folderShadow {
+  border-radius: var(--round);
+  box-shadow:
+    0 1px 2px var(--f-out),
+    0 12px 24px -3px var(--f-out),
+    0 0 34px var(--f-halo);
+}
+.folderFront {
+  transform-origin: 50% 100%;
+  transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+/* The light inside, seen when the folder opens. Like the lights below, it is hidden
+   until then: 50 times drawn with no opacity, it would still cost a lot. */
+.folderInside {
+  inset: 4% 4% 40% !important;
+  background: radial-gradient(60% 90% at 50% 100%, var(--f-inside), transparent);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s;
+}
+
+.folderPaper {
+  transform-origin: 50% 60%;
+  transition: transform 0.5s cubic-bezier(0.3, 1.45, 0.45, 1);
+}
+.folderPaper > * {
+  position: absolute;
+  top: 9%;
+  left: 8.4%;
+  width: 83.2%;
+  height: 64%;
+  overflow: hidden;
+  border-radius: 5.3% / 10%;
+  background: var(--f-behind);
+}
+.folderPaper[data-paper="left"] {
+  transform: rotate(-3.3deg);
+}
+.folderPaper[data-paper="right"] {
+  transform: rotate(3.3deg);
+}
+.folderPaper[data-paper="mail"] > * {
+  top: 10.8%;
+  height: 61.4%;
+  background: var(--f-sheet);
+  box-shadow: 0 1px 6px var(--f-cast);
+}
+/* It lies in the shade of the front. */
+.folderPaper[data-paper="mail"] > *::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(10 16 36 / 0) 25%, rgb(10 16 36 / 0.22) 80%);
+}
+
+/* Pointed at, reached with the keyboard, or about to take something: it opens. */
+.folder:is([data-open], [data-takes]) {
+  z-index: 3;
+
+  .folderBody {
+    transform: rotateX(calc(var(--ty) * -5deg)) rotateY(calc(var(--tx) * 7deg));
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out;
+  }
+  .folderFront {
+    transform: rotateX(-19deg);
+  }
+  .folderInside {
+    visibility: visible;
+    opacity: 1;
+  }
+  .folderPaper[data-paper="left"] {
+    transform: translate(-3%, -9%) rotate(-8.3deg);
+  }
+  .folderPaper[data-paper="right"] {
+    transform: translate(3%, -11%) rotate(7.5deg);
+    transition-delay: 0.03s;
+  }
+  .folderPaper[data-paper="mail"] {
+    transform: translateY(-14%) rotate(-1deg);
+    transition-delay: 0.06s;
+  }
+}
+/* The chosen one stays a little open. */
+.folder[data-chosen]:not([data-open], [data-takes]) {
+  .folderFront {
+    transform: rotateX(-8deg);
+  }
+  .folderPaper[data-paper="left"] {
+    transform: translate(-1%, -3%) rotate(-5deg);
+  }
+  .folderPaper[data-paper="right"] {
+    transform: translate(1%, -4%) rotate(5deg);
+  }
+  .folderPaper[data-paper="mail"] {
+    transform: translateY(-6%);
+  }
+}
+.folder:has(.cardLink:active) .folderFront {
+  transform: rotateX(-12deg);
+  transition-duration: 0.1s;
+}
+
+/* The light of the mouse: a thin bright edge, also on the folders beside it, and a soft
+   spot on the front. The edge is there twice: behind the papers and over the front. */
+.folderEdge,
+.folderSpot {
+  border-radius: var(--round);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+.folderEdge {
+  padding: 1.5px;
+  background: radial-gradient(
+    170px at var(--x) var(--y),
+    var(--f-edge-light),
+    transparent
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.folderEdge[data-low] {
+  clip-path: polygon(
+    0 33%,
+    42.6% 33%,
+    47.6% 31.8%,
+    52.4% 35.8%,
+    55.8% 39.8%,
+    59.2% 42.9%,
+    64% 44%,
+    100% 44%,
+    100% 100%,
+    0 100%
+  );
+}
+.folderSpot {
+  background: radial-gradient(120px at var(--x) var(--y), var(--f-spot), transparent);
+  clip-path: polygon(
+    0 30.6%,
+    42.6% 30.6%,
+    47.6% 31.8%,
+    52.4% 35.8%,
+    55.8% 39.8%,
+    59.2% 42.9%,
+    64% 44%,
+    100% 44%,
+    100% 100%,
+    0 100%
+  );
+}
+.folder[data-near] .folderEdge,
+.folder[data-open] .folderSpot {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* In the way of what is in the hand */
+.folder[data-takes] [data-box][aria-checked="false"] {
+  opacity: 0;
+}
+
+/* On a color, a tag keeps its dot and gets a ground that fits. */
+.folder[data-color] .tagMark {
+  background: var(--f-tag);
+  color: var(--f-tag-word);
+}
+.folder[data-color] .tagMark > :first-child {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9);
+}
+
+/* The normal look, among the colors to choose from */
+.noColor {
+  background: linear-gradient(
+    135deg,
+    transparent 46%,
+    var(--well-line) 46% 54%,
+    transparent 54%
+  );
+  box-shadow: inset 0 0 0 1.5px var(--well-line);
+}
+
+/* Less movement: it still opens, but at once, and it doesn't turn. */
+@media (prefers-reduced-motion: reduce) {
+  .folder,
+  .folder * {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  .folder .folderBody {
+    transform: none !important;
+  }
+}

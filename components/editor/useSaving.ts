@@ -29,13 +29,14 @@ export function useSaving(opened: Opened, work: Work) {
   }))
 
   useEffect(() => {
-    const { work: start, saved, draft, module } = opened
-    const own = keepDraft(person, { key: draft?.key, module })
+    const { work: start, saved, draft, module, folderId } = opened
+    const own = keepDraft(person, { key: draft?.key, module, folderId })
     let problem: SaveProblem | undefined
     const it = startSaving({
       start: draft ? undefined : start,
       saved,
       sent: draft?.unsaved.sent,
+      folderId,
       calls: designCalls(api),
       keep: own.keep,
       tell(state, more) {

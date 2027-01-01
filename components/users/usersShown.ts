@@ -19,7 +19,6 @@ export function useShown() {
   return {
     search,
     show,
-    setSearch: (search: string) => setQuery({ q: search }, true),
     setShow: (show: Show) => setQuery({ show: show === "everybody" ? null : show }),
     showEverybody: () => setQuery({ q: null, show: null }),
   }

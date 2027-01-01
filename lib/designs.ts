@@ -7,6 +7,8 @@ export type Design = {
   id: string
   kind: "EMAIL" | "MODULE"
   name: string
+  /** The folder it is in. Nothing at the top, and for a section */
+  folderId?: string | null
   content: Email
   /** Counts the saves. Sent back with the next one, to notice somebody else's. */
   revision: number
@@ -45,13 +47,15 @@ export const designCalls = (api: Api) => ({
    * The id is ours, so that the same can be sent again after a lost answer without
    * making a second one.
    */
-  create: (id: string, { name, email }: Work) =>
+  create: (id: string, { name, email }: Work, folderId?: string | null) =>
     api.post<Design>(designsPath, {
       id,
       kind: "EMAIL",
       name,
       moduleType: null,
       content: email,
+      // If it is gone meanwhile, the email is made at the top.
+      ...(folderId && { folderId }),
     }),
 
   save: ({ id, revision }: Saved, { name, email }: Work) =>

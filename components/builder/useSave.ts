@@ -6,6 +6,7 @@ import { problemSolved, sayProblem } from "@/components/app/messages"
 import { problemText } from "@/components/app/problems"
 import { editorCopy } from "@/components/editor/editorCopy"
 import { addOpenWork } from "@/components/editor/openWork"
+import { folderInAddress } from "@/components/emails/emailsPages"
 import { designCalls, type Saved, type Work } from "@/lib/designs"
 import { keepDraft } from "@/lib/editor/drafts"
 import {
@@ -85,7 +86,8 @@ export function useSave(opened: Opened | undefined, work: Work | undefined) {
   useEffect(() => {
     if (!opened) return
     const { work: start, saved, draft: left } = opened
-    const own = keepDraft(draftsOf(person), { key: left?.key })
+    const folderId = (saved ? undefined : folderInAddress()) ?? opened.folderId
+    const own = keepDraft(draftsOf(person), { key: left?.key, folderId })
     draft.current = own
     sent.current = left?.unsaved.sent
     saving.current = startSaving({
@@ -93,6 +95,7 @@ export function useSave(opened: Opened | undefined, work: Work | undefined) {
       start: saved && !left ? start : undefined,
       saved,
       sent: sent.current,
+      folderId,
       calls: designCalls(api),
       keep(unsaved) {
         sent.current = unsaved?.sent
@@ -190,5 +193,5 @@ export function useSave(opened: Opened | undefined, work: Work | undefined) {
     return () => window.removeEventListener("beforeunload", close)
   }, [warns])
 
-  return { step, unsaved, wouldBeLost, problem, save, saveAsNew, drop }
+  return { step, isSaved: !!id, unsaved, wouldBeLost, problem, save, saveAsNew, drop }
 }

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 
 import { cardWidth } from "./emailCard"
 import { emailsCopy } from "./emailsCopy"
+import { cardInLine, stepOf } from "./useCardWidth"
 
 const copy = emailsCopy.preBuilt
 
@@ -30,7 +31,9 @@ export function EmailRow({
   /** Gets 0 for the one card that Tab leads to, -1 for all others. */
   children: (tabIndex: (at: number) => 0 | -1) => React.ReactNode
 }) {
+  const row = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  const card = useRef(cardWidth)
   const [current, setCurrent] = useState(0)
   const [more, setMore] = useState({ before: false, after: false })
 
@@ -45,7 +48,15 @@ export function EmailRow({
         old.before === before && old.after === after ? old : { before, after }
       )
     }
-    const observer = new ResizeObserver(look)
+    const observer = new ResizeObserver(() => {
+      const room = element.clientWidth - parseFloat(getComputedStyle(element).paddingRight)
+      // Nothing has a width on a page that isn't shown.
+      if (room > 0) {
+        card.current = cardInLine(room)
+        row.current?.style.setProperty("--card", String(card.current))
+      }
+      look()
+    })
     observer.observe(element)
     // A search leaves more or fewer cards.
     const changes = new MutationObserver(look)
@@ -77,8 +88,8 @@ export function EmailRow({
   function move(direction: 1 | -1) {
     const element = list.current
     if (!element) return
-    const step = cardWidth + 18
-    const cards = Math.max(Math.floor(element.clientWidth / step) - 1, 1)
+    const step = stepOf(card.current)
+    const cards = Math.max(Math.round(element.clientWidth / step) - 1, 1)
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
     element.scrollBy({
       left: direction * cards * step,
@@ -87,7 +98,11 @@ export function EmailRow({
   }
 
   return (
-    <div className="group/row relative">
+    <div
+      ref={row}
+      className="group/row relative"
+      style={{ "--card": cardWidth } as React.CSSProperties}
+    >
       <ul
         ref={list}
         aria-labelledby={names}
@@ -98,14 +113,13 @@ export function EmailRow({
           if (at >= 0) setCurrent(at)
         }}
         className="flex scroll-pr-(--edge) gap-4.5 pr-(--edge) overflow-x-auto overscroll-x-contain [scrollbar-width:none] *:shrink-0"
-        style={{ "--card": cardWidth } as React.CSSProperties}
       >
         {children((at) => (at === Math.min(current, count - 1) ? 0 : -1))}
       </ul>
       {more.before && (
         <Arrow
           name={copy.before}
-          top={height / 2}
+          height={height}
           onClick={() => move(-1)}
           className="left-3"
         />
@@ -113,7 +127,7 @@ export function EmailRow({
       {more.after && (
         <Arrow
           name={copy.more}
-          top={height / 2}
+          height={height}
           onClick={() => move(1)}
           className="right-3 rotate-180"
         />
@@ -125,12 +139,13 @@ export function EmailRow({
 /** The keyboard goes from card to card instead. */
 function Arrow({
   name,
-  top,
+  height,
   onClick,
   className,
 }: {
   name: string
-  top: number
+  /** As above. It stands in the middle of that. */
+  height: number
   onClick: () => void
   className: string
 }) {
@@ -140,7 +155,7 @@ function Arrow({
       tabIndex={-1}
       aria-label={name}
       onClick={onClick}
-      style={{ top }}
+      style={{ top: `calc(var(--card) * ${height / 2 / cardWidth} * 1px)` }}
       className={cn(
         "absolute z-2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-(--popup) text-ink opacity-0 shadow-[0_4px_14px_rgb(0_0_0/0.35)] transition-opacity duration-150 group-hover/row:opacity-100 motion-reduce:transition-none",
         className

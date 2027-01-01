@@ -13,6 +13,30 @@ export function sayProblem(text: string) {
   messages.add({ description: text, priority: "high", timeout: 0 })
 }
 
+const DONE_MS = 10_000
+
+/**
+ * Something that has worked, and how to undo it. It goes by itself, but not while
+ * somebody points at it or has the keyboard on it.
+ */
+export function sayDone(
+  text: string,
+  undo?: { name: string; onClick: () => void }
+) {
+  messages.close()
+  const id = messages.add({
+    description: text,
+    timeout: DONE_MS,
+    actionProps: undo && {
+      children: undo.name,
+      onClick() {
+        messages.close(id)
+        undo.onClick()
+      },
+    },
+  })
+}
+
 /** Once it isn't true any more */
 export const problemSolved = () => messages.close()
 
@@ -39,6 +63,7 @@ function List() {
     >
       <Toast.Content className="flex items-center gap-2 py-1.25 pr-1.25 pl-4">
         <Toast.Description className="flex-1 text-ink" />
+        <Toast.Action className="cursor-pointer rounded-lg px-2.5 py-2 text-ink outline-ring hover:bg-hover focus-visible:outline-2" />
         <Toast.Close className="cursor-pointer rounded-lg px-2.5 py-2 outline-ring hover:bg-hover focus-visible:outline-2">
           {appCopy.close}
         </Toast.Close>

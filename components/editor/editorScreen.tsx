@@ -10,7 +10,7 @@ import { PageHeading } from "@/components/app/pageHeading"
 import { problemText } from "@/components/app/problems"
 import { type Screen, screens } from "@/components/emails/emailFrame"
 import { EmailPreview } from "@/components/emails/emailPreview"
-import { emailsPages } from "@/components/emails/emailsPages"
+import { useSavedPlace } from "@/components/emails/savedPlace"
 import type { ApiError } from "@/lib/apiResult"
 import { longestName } from "@/lib/designs"
 import { colorsIn } from "@/lib/editor/colors"
@@ -78,6 +78,7 @@ function NotOpened({
   error: ApiError
   onOpenAgain: () => void
 }) {
+  const savedPlace = useSavedPlace()
   const words = copy.open
   // 400: the address has something that can't be an email.
   const gone = error.status === 404 || error.status === 400
@@ -87,7 +88,7 @@ function NotOpened({
       <h1 className="text-[17px]/6 text-ink">{gone ? words.gone : words.problem}</h1>
       <p className="mt-1">{gone ? words.goneText : problemText(error)}</p>
       {gone ? (
-        <Link href={emailsPages.saved} className={button}>
+        <Link href={savedPlace} className={button}>
           {words.back}
         </Link>
       ) : (
@@ -95,7 +96,7 @@ function NotOpened({
           <button type="button" onClick={onOpenAgain} className={button}>
             {words.again}
           </button>
-          <Link href={emailsPages.saved} className={`mt-2 ${dialogButton("quiet")}`}>
+          <Link href={savedPlace} className={`mt-2 ${dialogButton("quiet")}`}>
             {words.back}
           </Link>
         </>
@@ -122,6 +123,7 @@ function EditorView({
     email,
   })
   const router = useRouter()
+  const savedPlace = useSavedPlace(saved && { folderId: opened.folderId })
   // A new email keeps the name of the page until it is saved.
   useTabName(saved && name)
 
@@ -161,7 +163,7 @@ function EditorView({
   }
   function startAgain() {
     drop()
-    if (problem?.error.status === 404) router.push(emailsPages.saved)
+    if (problem?.error.status === 404) router.push(savedPlace)
     else onOpenAgain()
   }
 
@@ -176,6 +178,7 @@ function EditorView({
             editor={editor}
             name={name}
             onName={setName}
+            closesTo={savedPlace}
             saving={state}
             onSaveAgain={saveNow}
             screen={screen}

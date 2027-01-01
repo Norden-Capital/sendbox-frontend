@@ -16,6 +16,7 @@ export function BuilderHeader({
   step,
   unsaved,
   asksFirst,
+  closesTo,
   previewed,
   onPreview,
   onSave,
@@ -29,6 +30,8 @@ export function BuilderHeader({
   unsaved: boolean
   /** Whether something would be lost by closing */
   asksFirst: boolean
+  /** Where that leads */
+  closesTo: string
   /** Whether the email is shown as it is received */
   previewed: boolean
   onPreview: (previewed: boolean) => void
@@ -62,6 +65,7 @@ export function BuilderHeader({
           step={step}
           unsaved={unsaved}
           asksFirst={asksFirst}
+          closesTo={closesTo}
           onSave={onSave}
           onSaveAndClose={onSaveAndClose}
         />

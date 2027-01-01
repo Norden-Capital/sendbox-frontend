@@ -17,7 +17,7 @@ import { useKeys } from "@/components/editor/useKeys"
 import { LineSigns } from "@/components/editor/signs"
 import { useParts } from "@/components/editor/useParts"
 import { useTabName } from "@/components/editor/useTabName"
-import { emailsPages } from "@/components/emails/emailsPages"
+import { useSavedPlace } from "@/components/emails/savedPlace"
 import { longestName } from "@/lib/designs"
 import { colorsIn } from "@/lib/editor/colors"
 import type { Boxes } from "@/lib/editor/dropPlaces"
@@ -72,18 +72,17 @@ export function Builder({
   useEffect(() => openedAt(Date.now()), [opened, openedAt])
   const { email } = own
   const work = useMemo(() => (from ? { name, email } : undefined), [from, name, email])
-  const { step, unsaved, wouldBeLost, problem, save, saveAsNew, drop } = useSave(
-    opened,
-    work
-  )
+  const { step, isSaved, unsaved, wouldBeLost, problem, save, saveAsNew, drop } =
+    useSave(opened, work)
   useTabName(work?.name)
   const router = useRouter()
+  const savedPlace = useSavedPlace(isSaved ? { folderId: opened?.folderId } : undefined)
   /** As soon as it is saved. If that doesn't work, it stays here. */
   const [closes, setCloses] = useState(false)
   if (closes && step !== "saving" && step !== "saved") setCloses(false)
   useEffect(() => {
-    if (closes && step === "saved") router.push(emailsPages.saved)
-  }, [closes, step, router])
+    if (closes && step === "saved") router.push(savedPlace)
+  }, [closes, step, router, savedPlace])
 
   const [kind, setKind] = useState<DeviceKind>("desktop")
   /** Each kind keeps its own. */
@@ -144,7 +143,7 @@ export function Builder({
   }
   function startAgain() {
     drop()
-    if (deleted) router.push(emailsPages.saved)
+    if (deleted) router.push(savedPlace)
     else onOpenAgain()
   }
 
@@ -168,6 +167,7 @@ export function Builder({
               step={step}
               unsaved={unsaved}
               asksFirst={wouldBeLost}
+              closesTo={savedPlace}
               previewed={previewed}
               onPreview={(previewed) => look(() => setPreviewed(previewed))}
               onSave={save}

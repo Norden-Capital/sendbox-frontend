@@ -4,7 +4,6 @@ import Link from "next/link"
 import { useRef } from "react"
 
 import { Hint } from "@/components/app/hint"
-import { emailsPages } from "@/components/emails/emailsPages"
 import type { Work } from "@/lib/designs"
 
 import { builderCopy as copy } from "./builderCopy"
@@ -18,6 +17,7 @@ export function SaveBox({
   step,
   unsaved,
   asksFirst,
+  closesTo,
   onSave,
   onSaveAndClose,
 }: {
@@ -27,6 +27,7 @@ export function SaveBox({
   unsaved: boolean
   /** Whether something would be lost by closing */
   asksFirst: boolean
+  closesTo: string
   onSave: () => void
   onSaveAndClose: () => void
 }) {
@@ -45,7 +46,7 @@ export function SaveBox({
         side="bottom"
         aria-label={copy.close(unsaved)}
         className="box-button w-8.5"
-        render={<Link href={emailsPages.saved} />}
+        render={<Link href={closesTo} />}
         onClick={(event) => {
           // On its way to the server: then it only takes a moment.
           if (step === "saving") {
@@ -54,7 +55,7 @@ export function SaveBox({
           } else if (asksFirst) {
             // Leaves as closing the tab does, and so with the browser's question.
             event.preventDefault()
-            location.assign(emailsPages.saved)
+            location.assign(closesTo)
           }
         }}
       >

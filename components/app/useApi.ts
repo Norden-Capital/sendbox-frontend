@@ -45,8 +45,10 @@ export function useApi<T>(
       setState((old) => {
         const answers = (old.answers ?? 0) + 1
         if (result.ok) return { path, data: result.data, answers }
-        // A refresh that didn't work is no reason to take the page away.
-        if (old.path !== path || old.data === undefined) {
+        // A refresh that didn't work is no reason to take the page away. Only what
+        // isn't there any more can't stay.
+        const isGone = result.error.status === 404
+        if (old.path !== path || old.data === undefined || isGone) {
           return { path, error: result.error, answers }
         }
         // Signed out: asking again would never help.

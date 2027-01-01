@@ -7,7 +7,7 @@ import { dialogButton } from "@/components/app/dialog"
 import { useFrame } from "@/components/app/frameContext"
 import { problemText } from "@/components/app/problems"
 import { editorCopy } from "@/components/editor/editorCopy"
-import { emailsPages } from "@/components/emails/emailsPages"
+import { useSavedPlace } from "@/components/emails/savedPlace"
 import type { ApiError } from "@/lib/apiResult"
 import type { Work } from "@/lib/designs"
 
@@ -71,6 +71,7 @@ function NotOpened({
   error: ApiError
   onOpenAgain: () => void
 }) {
+  const savedPlace = useSavedPlace()
   const words = editorCopy.open
   // 400: the address has something that can't be an email.
   const gone = error.status === 404 || error.status === 400
@@ -86,7 +87,7 @@ function NotOpened({
         </button>
       )}
       <Link
-        href={emailsPages.saved}
+        href={savedPlace}
         className={dialogButton(gone ? "strong" : "quiet")}
       >
         {words.back}

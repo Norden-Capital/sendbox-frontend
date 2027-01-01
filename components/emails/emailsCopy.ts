@@ -7,16 +7,11 @@ export const emailsCopy = {
   saved: {
     tabTitle: "Saved emails",
     title: "Create faster with modules",
-    list: "Saved emails",
-    count: (count: number) => (count === 1 ? "1 email" : `${count} emails`),
     problem: "Your emails can't be shown",
     again: "Try again",
     options: (name: string) => `Options for ${name}`,
     copy: "Make a copy",
-    remove: "Remove",
-    gone: "Somebody has already removed this email.",
-    removal: (name: string) =>
-      `Do you want to remove “${name}”? It will be gone for everyone.`,
+    gone: "Somebody has already deleted this email.",
     pages: "Pages",
     before: "Back",
     next: "Next",

@@ -8,9 +8,14 @@ import type { Unsaved } from "./saving"
 
 const prefix = "sendbox:unsaved:"
 
-type Kept = Unsaved & { at: number; module?: string }
+type Kept = Unsaved & { at: number; module?: string; folderId?: string | null }
 
-export type Draft = { key: string; unsaved: Unsaved; module?: string }
+export type Draft = {
+  key: string
+  unsaved: Unsaved
+  module?: string
+  folderId?: string | null
+}
 
 /**
  * What this person left behind: of one design, or of new ones without an id. Who
@@ -33,7 +38,8 @@ export async function findDraft(
     .sort((a, b) => b.at - a.at)
   if (!last) return undefined
   const { key, name, email, saved, sent } = last
-  return { key, unsaved: { name, email, saved, sent }, module: last.module }
+  const { module: begun, folderId } = last
+  return { key, unsaved: { name, email, saved, sent }, module: begun, folderId }
 }
 
 function read(key: string): Kept | undefined {
@@ -50,7 +56,8 @@ export function keepDraft(
   {
     key = `${prefix}${person}:${crypto.randomUUID()}`,
     module,
-  }: { key?: string; module?: string } = {}
+    folderId,
+  }: { key?: string; module?: string; folderId?: string | null } = {}
 ) {
   let unsaved: Unsaved | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -70,7 +77,8 @@ export function keepDraft(
     timer = undefined
     if (!unsaved) return localStorage.removeItem(key)
     try {
-      localStorage.setItem(key, JSON.stringify({ ...unsaved, module, at: Date.now() }))
+      const kept: Kept = { ...unsaved, module, folderId, at: Date.now() }
+      localStorage.setItem(key, JSON.stringify(kept))
     } catch {
       // No room. The server still gets it, and closing the window asks first.
     }

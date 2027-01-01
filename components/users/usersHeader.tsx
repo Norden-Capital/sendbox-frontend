@@ -1,18 +1,15 @@
 "use client"
 
 import { Select } from "@base-ui/react/select"
-import { useEffect, useRef } from "react"
 
 import { useFrame } from "@/components/app/frameContext"
-import { SearchField } from "@/components/app/searchField"
+import { QuerySearch } from "@/components/app/querySearch"
 import { adminPages } from "@/components/admin/adminPages"
 import { ArrowLeft2Icon, TickCircleIcon } from "@/components/icons/iconsax"
 import { cn } from "@/lib/utils"
 
 import { usersCopy } from "./usersCopy"
 import { type Show, useSearchable, useShown } from "./usersShown"
-
-const PAUSE_MS = 250
 
 const items = Object.entries(usersCopy.shows).map(([value, label]) => ({
   value: value as Show,
@@ -34,51 +31,9 @@ export function UsersHeader({ here }: { here: string }) {
         searchable === undefined && "badge-late"
       )}
     >
-      <Search />
+      <QuerySearch label={usersCopy.search} className="w-85 shrink" />
       <Filter />
     </div>
-  )
-}
-
-/** Looks while somebody types, after a short pause. */
-function Search() {
-  const { search, setSearch } = useShown()
-  const input = useRef<HTMLInputElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const sent = useRef(search)
-
-  // Changed from elsewhere, such as "back" or "Show everybody".
-  useEffect(() => {
-    if (search === sent.current || !input.current) return
-    clearTimeout(timer.current)
-    sent.current = input.current.value = search
-  }, [search])
-
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  function look() {
-    clearTimeout(timer.current)
-    const text = input.current?.value.trim() ?? ""
-    if (text === sent.current) return
-    sent.current = text
-    setSearch(text)
-  }
-
-  return (
-    <SearchField
-      ref={input}
-      label={usersCopy.search}
-      defaultValue={search}
-      maxLength={100}
-      onChange={() => {
-        clearTimeout(timer.current)
-        timer.current = setTimeout(look, PAUSE_MS)
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") look()
-      }}
-      className="w-85 shrink"
-    />
   )
 }
 
