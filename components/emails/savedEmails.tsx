@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Fragment, memo, useMemo, useRef, useState } from "react"
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react"
 
 import { api } from "@/components/app/api"
 import { dialogButton } from "@/components/app/dialog"
@@ -36,7 +36,7 @@ import { TagsWindow } from "@/components/folders/tagsWindow"
 import { useChosen } from "@/components/folders/useChosen"
 import { useItemActions } from "@/components/folders/useItemActions"
 import { useItemDrag } from "@/components/folders/useItemDrag"
-import { TrashIcon } from "@/components/icons/iconsax"
+import { Edit2Icon, TrashIcon } from "@/components/icons/iconsax"
 import { type Design, designCopyPath } from "@/lib/designs"
 import {
   type Folder,
@@ -54,8 +54,9 @@ import { cn } from "@/lib/utils"
 import { cardLink, EmailCard } from "./emailCard"
 import { savedColor } from "./emailColors"
 import { EmailOptions } from "./emailOptions"
+import { EmailPreview } from "./emailPreview"
 import { emailsCopy } from "./emailsCopy"
-import { newEmail, savedEmail } from "./emailsPages"
+import { emailAlone, newEmail, savedEmail } from "./emailsPages"
 import { cardGrid, useCardsInRow } from "./useCardWidth"
 import { isEmpty, usePlace, useScrollOfPlace } from "./usePlace"
 
@@ -105,6 +106,9 @@ export function SavedEmails({ children }: { children: React.ReactNode }) {
   })
   const [asked, setAsked] = useState<Asked>()
   const [busy, setBusy] = useState(false)
+  const [previewed, setPreviewed] = useState<Design>()
+  // The page stays in memory after leaving it, as with "Edit" in the preview.
+  useEffect(() => () => setPreviewed(undefined), [])
   const close = () => setAsked((old) => old && { ...old, open: false })
 
   /** From the top to a folder on this page, or on the way to it */
@@ -184,6 +188,7 @@ export function SavedEmails({ children }: { children: React.ReactNode }) {
     if (wish === "delete") void askToDelete([folderItem(folder)])
   })
   const onEmailWish = useLatest((wish: EmailWish, email: Design) => {
+    if (wish === "preview") setPreviewed(email)
     if (wish === "copy") void makeCopy(email)
     if (wish === "move") {
       setAsked({ what: "move", items: [emailItem(email)], open: true })
@@ -370,6 +375,21 @@ export function SavedEmails({ children }: { children: React.ReactNode }) {
         />
       )}
       {drag && <DragHand drag={drag} ref={hand} />}
+      {previewed && (
+        <EmailPreview
+          id={previewed.id}
+          name={previewed.name}
+          kind={copy.kind}
+          email={previewed.content}
+          alone={emailAlone({ saved: previewed.id })}
+          use={{
+            name: copy.edit,
+            href: savedEmail(previewed.id),
+            Icon: Edit2Icon,
+          }}
+          onClose={() => setPreviewed(undefined)}
+        />
+      )}
       {asked?.what === "name" && (
         <NameWindow
           folder={asked.folder}
@@ -432,7 +452,7 @@ function wayOf({ path, paths }: Place, search: string, id: PlaceId): Step[] {
   return (id && paths[id]) || top
 }
 
-type EmailWish = "copy" | "move" | "delete"
+type EmailWish = "preview" | "copy" | "move" | "delete"
 
 /** Drawn again only when something about this one has changed: an email is heavy. */
 const SavedCard = memo(function SavedCard({
@@ -468,6 +488,7 @@ const SavedCard = memo(function SavedCard({
       action={
         <EmailOptions
           name={name}
+          onPreview={() => onWish("preview", email)}
           onCopy={() => onWish("copy", email)}
           onMove={() => onWish("move", email)}
           onDelete={() => onWish("delete", email)}

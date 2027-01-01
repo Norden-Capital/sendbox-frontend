@@ -15,9 +15,13 @@ export const previewSandbox = "allow-same-origin"
 const previewPolicy =
   "default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; font-src https:"
 
-/** The HTML that would be sent, plus what only a preview needs. */
-export function renderPreview(email: Email, title: string, styles = "") {
-  return withPolicy(renderEmail(email, { title }), styles)
+/**
+ * The HTML that would be sent, plus what only a preview needs.
+ *
+ * @param marks with data-part on every part, to find it again
+ */
+export function renderPreview(email: Email, title: string, styles = "", marks = false) {
+  return withPolicy(renderEmail(email, { title, marks }), styles)
 }
 
 /** The policy comes first in the head, as it only counts for what follows it. */
@@ -28,8 +32,5 @@ export function withPolicy(html: string, styles: string) {
       () =>
         `<head>\n<meta http-equiv="Content-Security-Policy" content="${previewPolicy}">`
     )
-    .replace(
-      "</head>",
-      () => `<base target="_blank"><style>${styles}</style></head>`
-    )
+    .replace("</head>", () => `<base target="_blank"><style>${styles}</style></head>`)
 }

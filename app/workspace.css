@@ -87,7 +87,7 @@
 
   /* Under an email on its color, the same in both versions */
   --mail-shadow: 0 14px 34px -12px rgb(0 0 0 / 0.35);
-  /* Behind the preview of an email, which fills the screen */
+  /* Around the browser in the preview of an email: app/emailPreview.css */
   --stage: color-mix(in srgb, #e8e5e4, #131314 var(--dark));
 
   /* The email editor. Blue is only for what is selected in an email, and for where

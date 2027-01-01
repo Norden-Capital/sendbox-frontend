@@ -229,6 +229,16 @@ export function MobileIcon(props: IconProps) {
   )
 }
 
+/** mobile, made wider: Iconsax has no tablet. */
+export function TabletIcon(props: IconProps) {
+  return (
+    <BulkIcon {...props}>
+      <path opacity="0.4" d="M18.24 2H5.76C3 2 2 3 2 5.81V18.19C2 21 3 22 5.76 22H18.23C21 22 22 21 22 18.19V5.81C22 3 21 2 18.24 2Z" />
+      <path d="M12 19.3C12.97 19.3 13.75 18.52 13.75 17.55C13.75 16.58 12.97 15.8 12 15.8C11.03 15.8 10.25 16.58 10.25 17.55C10.25 18.52 11.03 19.3 12 19.3Z" />
+    </BulkIcon>
+  )
+}
+
 /** monitor */
 export function MonitorIcon(props: IconProps) {
   return (
@@ -587,5 +597,15 @@ export function TickIcon({ className }: IconProps) {
     >
       <path d="M5.5 12.4L10 16.9L18.9 7.6" />
     </svg>
+  )
+}
+
+/** export-arrow-02 */
+export function ExportArrowIcon(props: IconProps) {
+  return (
+    <BulkIcon {...props}>
+      <path opacity="0.4" d="M16.19 2H7.81C4.17 2 2 4.17 2 7.81V16.18C2 19.83 4.17 22 7.81 22H16.18C19.82 22 21.99 19.83 21.99 16.19V7.81C22 4.17 19.83 2 16.19 2Z" />
+      <path d="M16.75 7H11.92C11.51 7 11.17 7.34 11.17 7.75C11.17 8.16 11.51 8.5 11.92 8.5H14.94L7.22 16.22C6.93 16.51 6.93 16.99 7.22 17.28C7.37 17.43 7.56 17.5 7.75 17.5C7.94 17.5 8.13 17.43 8.28 17.28L16 9.56V12.58C16 12.99 16.34 13.33 16.75 13.33C17.16 13.33 17.5 12.99 17.5 12.58V7.75C17.5 7.34 17.16 7 16.75 7Z" />
+    </BulkIcon>
   )
 }

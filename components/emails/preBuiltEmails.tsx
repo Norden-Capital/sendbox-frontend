@@ -23,7 +23,7 @@ import { familyColors } from "./emailColors"
 import { EmailPreview } from "./emailPreview"
 import { EmailRow } from "./emailRow"
 import { emailsCopy } from "./emailsCopy"
-import { emailsPages, newEmail, preBuiltQuery } from "./emailsPages"
+import { emailAlone, emailsPages, newEmail, preBuiltQuery } from "./emailsPages"
 import { fits, searchPreBuilt, usePreBuiltSearch } from "./preBuiltSearch"
 import { cardGrid, useCardWidth } from "./useCardWidth"
 import { notePlace } from "./wayBack"
@@ -276,6 +276,8 @@ function Preview() {
       name={name}
       kind={emailsCopy.categories[category]}
       email={shown.email}
+      isReadyMade
+      alone={emailAlone({ module: id })}
       use={{ name: copy.use, href: newEmail({ module: id }) }}
       onTurn={turn}
       onClose={close}

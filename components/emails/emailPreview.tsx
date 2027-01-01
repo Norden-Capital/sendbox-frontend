@@ -2,67 +2,67 @@
 
 import { Dialog } from "@base-ui/react/dialog"
 import Link from "next/link"
-import {
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react"
+import { useMemo, useRef, useState } from "react"
 
+import { appCopy } from "@/components/app/appCopy"
+import { dialogButton } from "@/components/app/dialog"
 import { useFrame } from "@/components/app/frameContext"
 import { Hint } from "@/components/app/hint"
-import { ArrowLeft2Icon, MobileIcon, MonitorIcon } from "@/components/icons/iconsax"
+import { DotPattern } from "@/components/builder/dotPattern"
+import {
+  ArrowLeft2Icon,
+  CloseIcon,
+  ExportArrowIcon,
+  type Icon,
+} from "@/components/icons/iconsax"
+import { checkEmail, type Checks, type Spot } from "@/lib/email/checks"
 import type { Email } from "@/lib/email/model"
-import { safeColor } from "@/lib/email/safe"
 import { cn } from "@/lib/utils"
 
-import { EmailFrame, type Screen, screens } from "./emailFrame"
 import { emailsCopy } from "./emailsCopy"
+import { type Found, PreviewBrowser } from "./previewBrowser"
+import { PreviewChecks } from "./previewChecks"
+import { type Device, deviceIcons, devices } from "./previewDevices"
 
 const copy = emailsCopy.preview
 
-/** Both screens and the space between them, in their full size */
-const fullWidth = 1004
-/** For the two arrows beside them */
-const besides = 192
-
-/** The size of what is inside --fit, a number: 1 unless the window is too narrow. */
-const px = (size: number) => `calc(var(--fit) * ${size}px)`
-
-/**
- * An email in its real size, on a computer and on a phone, over the whole window.
- * With `onTurn`, the arrows and the arrow keys lead to the one before and after.
- */
-export function EmailPreview({
-  id,
-  name,
-  kind,
-  email,
-  use,
-  onTurn,
-  onClose,
-}: {
-  /** Another one starts at its top again. */
+type Preview = {
   id: string
   name: string
+  /** Below the name */
   kind: string
   email: Email
-  /** The strong button at the top right */
-  use?: { name: string; href: string }
+  /** One of ours: all in it is an example until somebody uses it. */
+  isReadyMade?: boolean
+  /** Where it is alone, for another tab */
+  alone: string
+  /** The strong button */
+  use: { name: string; href: string; Icon?: Icon }
+  /** To the one before or after it. With the arrow keys too */
   onTurn?: (direction: 1 | -1) => void
-  onClose: () => void
-}) {
+}
+
+/**
+ * An email as people get it, in a large window over the page: on the left in a browser,
+ * as wide as on a computer, a tablet or a phone, and on the right what to know about it.
+ */
+export function EmailPreview({
+  onClose,
+  ...preview
+}: Preview & { onClose: () => void }) {
   const { popups } = useFrame()
-  const first = useRef<HTMLDivElement>(null)
-  const stage = useFit()
+  const view = useRef<HTMLDivElement>(null)
+  const [device, setDevice] = useState<Device>("desktop")
 
   function onKeyDown(event: React.KeyboardEvent) {
     const { key, ctrlKey, metaKey, shiftKey, altKey } = event
-    if (ctrlKey || metaKey || shiftKey || altKey) return
-    if (key !== "ArrowLeft" && key !== "ArrowRight") return
+    if (ctrlKey || metaKey || altKey) return
+    const chosen = devices[Number(key) - 1]
+    if (chosen) return setDevice(chosen)
+    const isArrow = key === "ArrowLeft" || key === "ArrowRight"
+    if (!isArrow || shiftKey || !preview.onTurn) return
     event.preventDefault()
-    onTurn?.(key === "ArrowLeft" ? -1 : 1)
+    preview.onTurn(key === "ArrowLeft" ? -1 : 1)
   }
 
   return (
@@ -73,245 +73,170 @@ export function EmailPreview({
       }}
     >
       <Dialog.Portal container={popups}>
+        <Dialog.Backdrop className="fixed inset-0 z-40 bg-(--behind-dialog) backdrop-blur-md" />
         <Dialog.Popup
-          ref={stage}
-          initialFocus={first}
+          // The arrow keys, space and so on scroll the email at once.
+          initialFocus={view}
           onKeyDown={onKeyDown}
-          className="fixed inset-0 z-40 overflow-hidden bg-(--stage) outline-none"
+          className="popup preview-stage fixed inset-4 z-40 m-auto flex max-h-300 max-w-450 overflow-hidden rounded-[20px] outline-none"
         >
-          <div className="absolute inset-x-(--edge) top-(--edge) z-2 flex h-(--tile-size) items-center gap-3.5">
-            <Hint
-              text={copy.back}
-              side="bottom"
-              aria-label={copy.back}
-              render={<Dialog.Close />}
-              className="tile tile-button"
-            >
-              <ArrowLeft2Icon />
-            </Hint>
-            <div aria-live="polite" className="min-w-0">
-              <Dialog.Title className="truncate text-[15.5px]/5.25 text-ink">
-                {name}
-              </Dialog.Title>
-              <Dialog.Description className="text-[13px]/4.5 text-muted-foreground">
-                {kind}
-              </Dialog.Description>
-            </div>
-            {use && (
-              <Link
-                href={use.href}
-                className="ml-auto inline-flex h-(--tile-size) shrink-0 items-center rounded-[11px] bg-ink px-5.5 text-[15px]/5 text-on-ink outline-offset-2 outline-ring hover:opacity-85 focus-visible:outline-2"
-              >
-                {use.name}
-              </Link>
-            )}
-          </div>
-          <div
-            className="absolute inset-x-0 top-24.5 bottom-0 flex justify-center"
-            style={{ gap: px(60) }}
-          >
-            <OnScreen screen="computer" name={copy.computer} Icon={MonitorIcon}>
-              <Scroller
-                of={id}
-                ref={first}
-                name={copy.computer}
-                className="rounded-t-2xl"
-                style={{ width: px(600) }}
-              >
-                <LongFrame
-                  key={id}
-                  email={email}
-                  name={name}
-                  screen="computer"
-                  width={600}
-                  className="mb-6 rounded-b-2xl"
-                />
-              </Scroller>
-            </OnScreen>
-            <OnScreen screen="phone" name={copy.phone} Icon={MobileIcon}>
-              <div
-                className="flex min-h-0 flex-col bg-[#050506] shadow-[0_0_0_1.5px_#55565c,0_24px_60px_rgb(0_0_0/0.4)]"
-                style={{
-                  padding: px(10),
-                  borderRadius: px(46),
-                  height: px(722),
-                }}
-              >
-                <Scroller
-                  of={id}
-                  name={copy.phone}
-                  className="flex-1"
-                  style={{
-                    width: px(324),
-                    borderRadius: px(37),
-                    background: safeColor(email.background) ?? "#ffffff",
-                  }}
-                >
-                  <LongFrame
-                    key={id}
-                    email={email}
-                    name={name}
-                    screen="phone"
-                    width={324}
-                  />
-                </Scroller>
-              </div>
-            </OnScreen>
-          </div>
-          {onTurn && (
-            <>
-              <Turn name={copy.before} className="left-8" onClick={() => onTurn(-1)} />
-              <Turn
-                name={copy.next}
-                className="right-8 [&_svg]:rotate-180"
-                onClick={() => onTurn(1)}
-              />
-            </>
-          )}
+          <Inside {...preview} device={device} onDevice={setDevice} view={view} />
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
   )
 }
 
-/** Puts how much smaller everything has to be into --fit. */
-function useFit() {
-  const [element, setElement] = useState<HTMLElement | null>(null)
-  useLayoutEffect(() => {
-    if (!element) return
-    const observer = new ResizeObserver(() => fit(element))
-    fit(element)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [element])
-  return setElement
-}
+/** What is marked in the email */
+type Shown = Found & { id: string; what: keyof Checks }
 
-function fit(element: HTMLElement) {
-  const free = (element.clientWidth - besides) / fullWidth
-  element.style.setProperty("--fit", String(Math.min(free, 1)))
-}
-
-function OnScreen({
-  screen,
+function Inside({
+  id,
   name,
-  Icon,
-  children,
+  kind,
+  email,
+  isReadyMade = false,
+  alone,
+  use,
+  onTurn,
+  device,
+  onDevice,
+  view,
+}: Preview & {
+  device: Device
+  onDevice: (device: Device) => void
+  view: React.RefObject<HTMLDivElement | null>
+}) {
+  const checks = useMemo(() => checkEmail(email, name, location.origin), [email, name])
+  const [last, setShown] = useState<Shown>()
+  const shown = last?.id === id && last.at < last.spots.length ? last : undefined
+
+  /** All of a kind are marked. The same button goes from one to the next, and then off. */
+  function show(what: keyof Checks, spots: Spot[]) {
+    const at = shown?.what === what ? shown.at + 1 : 0
+    setShown({ id, what, spots, at, wish: (last?.wish ?? 0) + 1 })
+    const only = spots[at]?.showOn
+    if (only === "phone" && device !== "mobile") onDevice("mobile")
+    if (only === "computer" && device === "mobile") onDevice("desktop")
+  }
+
+  return (
+    <>
+      <div className="relative isolate min-w-0 flex-1 bg-(--stage)">
+        <DotPattern x={8} />
+        <PreviewBrowser
+          id={id}
+          name={name}
+          email={email}
+          device={device}
+          found={shown}
+          view={view}
+        />
+      </div>
+      <div className="flex w-[clamp(300px,25.5%,372px)] shrink-0 flex-col border-l border-(--part)">
+        <div className="px-5 pt-3.5 pb-5">
+          <div className="-mr-1.5 flex justify-end gap-1">
+            {onTurn && (
+              <>
+                <Small name={copy.before} onClick={() => onTurn(-1)}>
+                  <ArrowLeft2Icon className="size-5.5!" />
+                </Small>
+                <Small name={copy.next} onClick={() => onTurn(1)}>
+                  <ArrowLeft2Icon className="size-5.5! rotate-180" />
+                </Small>
+              </>
+            )}
+            <Small
+              name={copy.newTab}
+              render={<a href={alone} target="_blank" rel="noopener" />}
+            >
+              <ExportArrowIcon />
+            </Small>
+            <Small name={appCopy.close} render={<Dialog.Close />}>
+              <CloseIcon />
+            </Small>
+          </div>
+          <div aria-live="polite" className="mt-4">
+            <Dialog.Title className="line-clamp-2 text-[19px]/6 wrap-break-word text-ink">
+              {name}
+            </Dialog.Title>
+            <Dialog.Description className="mt-0.5 text-[13.5px]/5 text-muted-foreground">
+              {kind}
+            </Dialog.Description>
+          </div>
+          <div
+            role="group"
+            aria-label={copy.device}
+            className="device-switch mt-5"
+            style={{ "--at": devices.indexOf(device) } as React.CSSProperties}
+          >
+            {devices.map((each) => {
+              const Icon = deviceIcons[each]
+              return (
+                <button
+                  key={each}
+                  type="button"
+                  aria-pressed={each === device}
+                  onClick={() => onDevice(each)}
+                  className="relative flex h-8.5 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] text-[13.5px]/5 text-foreground outline-offset-1 outline-ring hover:text-ink focus-visible:outline-2 aria-pressed:text-ink"
+                >
+                  <Icon className="size-4.25" />
+                  {copy.devices[each]}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto border-y border-(--part) p-5">
+          <PreviewChecks
+            checks={checks}
+            isReadyMade={isReadyMade}
+            shown={shown}
+            onShow={show}
+          />
+        </div>
+        <div className="p-5 pb-4">
+          <Link href={use.href} className={cn(dialogButton("strong"), "h-10.5 w-full")}>
+            {use.Icon && <use.Icon />}
+            {use.name}
+          </Link>
+          <p className="mt-3.5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[12.5px]/5 text-muted-foreground">
+            <span className="flex gap-1">
+              {devices.map((each, index) => (
+                <kbd key={each} className="key">
+                  {index + 1}
+                </kbd>
+              ))}
+            </span>
+            {copy.keys.device}
+            <kbd className="key ml-1.5">{copy.keys.escape}</kbd>
+            {copy.keys.closes}
+          </p>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** A small button at the top of the panel */
+function Small({
+  name,
+  render = <button type="button" />,
+  ...props
 }: {
-  screen: Screen
   name: string
-  Icon: typeof MonitorIcon
+  render?: React.ReactElement
+  onClick?: () => void
   children: React.ReactNode
 }) {
   return (
-    <div className={cn("flex min-h-0 flex-col", screen === "phone" && "pb-6")}>
-      <p className="flex h-8 shrink-0 items-start gap-1.75 text-[13.5px]/5 text-muted-foreground">
-        <Icon className="mt-0.25 size-4.25" />
-        {name}
-      </p>
-      {children}
-    </div>
-  )
-}
-
-/** Has no scrollbar, like a phone. The arrow keys move it once it has the keyboard. */
-function Scroller({
-  of,
-  name,
-  ref,
-  className,
-  ...props
-}: {
-  /** Another one starts at the top. */
-  of: string
-  name: string
-} & React.ComponentPropsWithRef<"div">) {
-  const own = useRef<HTMLDivElement>(null)
-  useImperativeHandle(ref, () => own.current!)
-  useLayoutEffect(() => {
-    if (own.current) own.current.scrollTop = 0
-  }, [of])
-  return (
-    <div
-      {...props}
-      ref={own}
-      role="region"
-      aria-label={name}
-      tabIndex={0}
-      className={cn(
-        "min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none] outline-offset-3 outline-aim focus-visible:outline-2",
-        className
-      )}
-    />
-  )
-}
-
-/** The whole email, so high that nothing in it has to scroll. */
-function LongFrame({
-  email,
-  name,
-  screen,
-  width,
-  className,
-}: {
-  email: Email
-  name: string
-  screen: Screen
-  /** In px of our page */
-  width: number
-  className?: string
-}) {
-  const { shown } = screens[screen]
-  const [height, setHeight] = useState<number>()
-  const [late, setLate] = useState(false)
-  // Slow pictures: what is there already is better than nothing.
-  useEffect(() => {
-    const timer = setTimeout(() => setLate(true), 1500)
-    return () => clearTimeout(timer)
-  }, [])
-  const high = height ?? 900
-  return (
-    <div
-      className={cn(
-        "relative overflow-hidden transition-opacity duration-150 motion-reduce:transition-none",
-        !height && !late && "opacity-[0.01]",
-        className
-      )}
-      style={{ height: px((high * width) / shown) }}
-    >
-      <EmailFrame
-        email={email}
-        title={name}
-        screen={screen}
-        scale={`calc(var(--fit) * ${width / shown})`}
-        height={high}
-        onHeight={setHeight}
-      />
-    </div>
-  )
-}
-
-function Turn({
-  name,
-  className,
-  onClick,
-}: {
-  name: string
-  className: string
-  onClick: () => void
-}) {
-  return (
     <Hint
+      {...props}
       text={name}
+      side="bottom"
       aria-label={name}
-      onClick={onClick}
-      render={<button type="button" />}
-      className={cn(
-        "absolute top-[calc(50%+28px)] grid size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-hover text-ink outline-offset-2 outline-ring hover:bg-(--tile-hover) focus-visible:outline-2 [&_svg]:size-5",
-        className
-      )}
-    >
-      <ArrowLeft2Icon />
-    </Hint>
+      render={render}
+      className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-icon outline-ring hover:bg-hover hover:text-ink focus-visible:outline-2 [&_svg]:size-4.75"
+    />
   )
 }

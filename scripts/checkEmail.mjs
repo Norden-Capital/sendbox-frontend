@@ -25,6 +25,8 @@ const { readyMade, readyMadeAsEmail, readyMadeCategories, readyMadeIn } = await 
 const { findLostPictures, watchPictures } = await import("../lib/email/lostPictures")
 const { previewSandbox, renderPreview } = await import("../lib/email/preview")
 const { harmlessHtml } = await import("../lib/email/html")
+const { checkEmail } = await import("../lib/email/checks")
+const { samplePhrases, samplesIn } = await import("../lib/email/samples")
 const { safeLink, safePicture } = await import("../lib/email/safe")
 
 const withBlocks = (...blocks) =>
@@ -419,4 +421,257 @@ test("a picture that is lost without a word comes back", (t) => {
   assert.equal(missing.naturalWidth, 600)
   pages.forEach(({ close }) => close())
   settle()
+})
+
+const check = (...blocks) => {
+  const email = moduleAsEmail({
+    version: 1,
+    id: "test",
+    name: "Test",
+    content: { type: "container", blocks },
+  })
+  return checkEmail(email, "Test", "https://sendbox.test")
+}
+
+test("links that lead nowhere are found where they are", () => {
+  const good = "https://own.test/a"
+  const { links } = check(
+    { type: "button", text: "A", link: "#" },
+    {
+      type: "text",
+      text: [
+        "One\ntwo ",
+        { text: "good", link: good },
+        { text: "bad", link: "own.test" },
+      ],
+    },
+    {
+      type: "menu",
+      items: [
+        { text: "Home", link: "https://example.com/shop" },
+        { text: "Us", link: good },
+      ],
+    },
+    { type: "social", networks: [{ network: "x", link: "" }] },
+    {
+      type: "html",
+      html: '<a href="https://own.test/?a=1&amp;b=2">x</a><a href="#">y</a>',
+    },
+    { type: "button", text: "B", link: "https://example.company" },
+    { type: "image", src: "/email/a.png", alt: "A" }
+  )
+  assert.equal(links.all, 9)
+  assert.deepEqual([links.empty, links.example], [4, 1])
+  const found = links.nowhere.map(({ part, tag, letters }) => [
+    part.split(".").at(-1),
+    tag?.name ?? (letters ? [letters.from, letters.to] : "all"),
+    tag?.at,
+  ])
+  assert.deepEqual(found, [
+    ["0", "table", 0],
+    ["1", [11, 14], undefined],
+    ["2", [0, 4], undefined],
+    ["3", "all", undefined],
+    ["4", "a", 1],
+  ])
+})
+
+/** Where something was found: which block, and what in it */
+const where = (spots) =>
+  spots.map(({ part, tag, letters }) => [
+    Number(part.split(".").at(-1)),
+    tag ? `${tag.name} ${tag.at}` : letters ? `${letters.from}-${letters.to}` : "all",
+  ])
+
+test("a picture that is a link needs a description, and no other", () => {
+  const link = "https://own.test/shop"
+  const { pictures, samples } = check(
+    { type: "image", src: "/files/a.png", alt: "A" },
+    { type: "image", src: "/files/b.png", alt: "" },
+    { type: "image", src: "/files/c.png", alt: " ", link },
+    { type: "image", src: "/files/d.png", alt: "To the shop", link },
+    {
+      type: "html",
+      html: `<img src="/files/a.png"><a href="${link}"><img src="/files/b.png"></a>
+        <a href="${link}"><img src="/files/c.png"> Shop</a>`,
+    }
+  )
+  assert.equal(pictures.all, 3)
+  assert.deepEqual(where(pictures.without), [
+    [2, "img 0"],
+    [4, "img 1"],
+  ])
+  assert.deepEqual(samples.spots, [])
+})
+
+test("an unsubscribe link is found wherever it is", () => {
+  const own = "https://own.test/a"
+  const end = (...blocks) => check(...blocks).unsubscribe
+  assert.equal(end({ type: "text", text: "Hello" }), "missing")
+  // The word alone is no link.
+  assert.equal(end({ type: "text", text: "Unsubscribe" }), "missing")
+  assert.equal(end({ type: "button", text: "Subscribe", link: own }), "missing")
+  for (const words of [
+    "Unsubscribe",
+    "Se désabonner",
+    "Me désinscrire",
+    "DÉSINSCRIPTION",
+  ]) {
+    assert.equal(
+      end({ type: "text", text: [{ text: words, link: own }] }),
+      "works",
+      words
+    )
+  }
+  const address = "https://own.test/unsubscribe?id=1"
+  assert.equal(end({ type: "text", text: [{ text: "here", link: address }] }), "works")
+  assert.equal(
+    end({ type: "menu", items: [{ text: "Unsubscribe", link: own }] }),
+    "works"
+  )
+  assert.equal(
+    end({ type: "html", html: `<a href="${own}">Se d&#233;sabonner</a>` }),
+    "works"
+  )
+  assert.equal(
+    end({ type: "image", src: "/files/a.png", alt: "Unsubscribe", link: own }),
+    "works"
+  )
+  // One that leads nowhere is there, so only the links have something to say.
+  const nowhere = {
+    type: "text",
+    text: [{ text: "Unsubscribe", link: "https://example.com" }],
+  }
+  assert.equal(end(nowhere), "nowhere")
+  assert.equal(check(nowhere).links.nowhere.length, 1)
+  assert.equal(
+    end(nowhere, { type: "button", text: "Unsubscribe", link: own }),
+    "works"
+  )
+})
+
+test("what is left of the sample is found where it is", () => {
+  const { samples } = check(
+    { type: "image", src: "/email/modules/logo-dark.png", alt: "Your logo" },
+    { type: "image", src: "/files/a.png", alt: "Your logo" },
+    { type: "image", src: "", alt: "" },
+    { type: "text", text: "Hi\n123 Market Street, Floor 1\nYour City, 94102" },
+    { type: "text", text: ["ONE sentence about your ", "company and  what it does."] },
+    { type: "button", text: "Button", link: "https://own.test" },
+    {
+      type: "social",
+      networks: [
+        { network: "x", link: "https://x.com/own" },
+        { network: "facebook", link: "https://facebook.com" },
+      ],
+    },
+    {
+      type: "html",
+      html: '<b>Order</b> 10482 <img src="https://a.test/email/modules/mark-tile.png">',
+    }
+  )
+  assert.deepEqual(where(samples.spots), [
+    [0, "img 0"],
+    [1, "img 0"],
+    [2, "all"],
+    [3, "2-44"],
+    [4, "0-49"],
+    [5, "table 0"],
+    [6, "img 1"],
+    [7, "img 0"],
+    [7, "0-11"],
+  ])
+  assert.deepEqual(samples.kinds, [
+    "logo",
+    "empty",
+    "address",
+    "company",
+    "button",
+    "social",
+    "order",
+  ])
+})
+
+test("every sample text is in our ready-made emails", () => {
+  const texts = readyMade.flatMap((ready) =>
+    readyMadeAsEmail(ready).stripes.flatMap(({ structures }) =>
+      structures.flatMap(({ containers }) =>
+        containers.flatMap(({ blocks }) =>
+          blocks
+            .filter(({ type }) => type === "text")
+            .map(({ text }) =>
+              [text].flat().reduce((all, part) => all + (part.text ?? part), "")
+            )
+        )
+      )
+    )
+  )
+  for (const [sample, phrases] of Object.entries(samplePhrases)) {
+    for (const phrase of phrases) {
+      const words = phrase.replace(/\s+/g, " ")
+      assert.ok(
+        texts.some((text) => text.replace(/\s+/g, " ").includes(words)),
+        phrase
+      )
+      assert.equal(samplesIn(phrase)[0]?.sample, sample, phrase)
+    }
+  }
+})
+
+test("a good email is never accused", () => {
+  const own = "https://own.test"
+  const good = check(
+    { type: "image", src: "/files/logo-dark.png", alt: "Norden", link: own },
+    // Ours, but it fits for anybody.
+    { type: "image", src: "/email/modules/plant.png", alt: "" },
+    {
+      type: "text",
+      text: [
+        "Put your logo on a mug. Your company, your city, your rules: one sentence about your company is enough.\n",
+        "Order 104820 and order 1048 are on their way to 123 Market Street and 1123 Market Street, Floor 12.\n",
+        "Alex Morgan and Jamie Lee say hello. Use code GLOW15. Press the button. ",
+        { text: "See our examples", link: "https://example.company/a" },
+        { text: "More", link: "https://own.test/?next=https://example.com" },
+      ],
+    },
+    { type: "button", text: "Button up", link: "https://notexample.com" },
+    {
+      type: "menu",
+      items: [
+        { text: "Call", link: "tel:+15550100" },
+        { text: "Write", link: "mailto:hello@own.test" },
+      ],
+    },
+    {
+      type: "social",
+      networks: [
+        { network: "facebook", link: "https://www.facebook.com/own" },
+        { network: "x", link: "https://x.com/own" },
+      ],
+    },
+    { type: "divider", color: "#dddddd" },
+    { type: "spacer", height: 20 },
+    { type: "html", html: `<p>Your logo</p><a href="${own}/unsubscribe">Stop</a>` }
+  )
+  assert.deepEqual(good.links.nowhere, [])
+  assert.deepEqual(good.pictures.without, [])
+  assert.deepEqual(good.samples, { spots: [], kinds: [] })
+  assert.equal(good.unsubscribe, "works")
+  assert.equal(good.size.isLong, false)
+  assert.ok(check({ type: "text", text: "a".repeat(110_000) }).size.isLong)
+})
+
+test("in ready-made emails all links are examples, and every full one can be left", () => {
+  for (const ready of readyMade) {
+    const { links, unsubscribe, size, pictures } = checkEmail(
+      readyMadeAsEmail(ready),
+      ready.name,
+      "https://a.test"
+    )
+    assert.equal(links.empty, 0, ready.id)
+    assert.equal(links.example, links.all, ready.id)
+    assert.deepEqual(pictures.without, [], ready.id)
+    assert.equal(size.isLong, false, ready.id)
+    if (ready.category === "full") assert.equal(unsubscribe, "nowhere", ready.id)
+  }
 })

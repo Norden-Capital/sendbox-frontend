@@ -7,7 +7,10 @@ import { getMe } from "@/lib/session"
 // Light or dark depends on who is asking.
 export const instant = false
 
-/** Around the email builder, which has nothing of the other pages but the logo. */
+/**
+ * Around the email builder, which has nothing of the other pages but the logo, and around
+ * an email that is alone in its tab.
+ */
 export default async function BuilderLayout({
   children,
 }: {

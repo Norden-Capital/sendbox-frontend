@@ -8,6 +8,7 @@
 @import "./folders.css";
 @import "./playground.css";
 @import "./panels.css";
+@import "./emailPreview.css";
 
 @custom-variant dark (&:is(.dark *));
 

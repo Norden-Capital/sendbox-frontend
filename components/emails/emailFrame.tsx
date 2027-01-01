@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react"
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react"
 
 import { findLostPictures, watchPictures } from "@/lib/email/lostPictures"
 import { type Email, emailWidth } from "@/lib/email/model"
@@ -38,6 +38,8 @@ export function EmailFrame({
   height,
   small = false,
   live = false,
+  marks = false,
+  ref,
   onHeight,
   onComplete,
 }: {
@@ -56,6 +58,9 @@ export function EmailFrame({
   small?: boolean
   /** Says the height at once, and again whenever it changes. */
   live?: boolean
+  /** Every part says where it is: see lib/email/checks.ts. */
+  marks?: boolean
+  ref?: React.Ref<HTMLIFrameElement>
   /** Once everything in it is there. Says how high the email is. */
   onHeight: (height: number) => void
   /** All its pictures are there, or won't come. */
@@ -65,11 +70,12 @@ export function EmailFrame({
     const page = renderPreview(
       email,
       title,
-      `html{overflow:hidden}${small ? smallStyles : ""}`
+      `html{overflow:hidden}${small ? smallStyles : ""}`,
+      marks
     )
     // Without this, a picture can be white at first, and a small one may stay so.
     return small ? page.replaceAll("<img ", '<img decoding="sync" ') : page
-  }, [email, title, small])
+  }, [email, title, small, marks])
   const { window, shown } =
     screen === "computer" || screen === "phone"
       ? screens[screen]
@@ -77,6 +83,7 @@ export function EmailFrame({
   const aside = window === "full" || shown === "full" ? 0 : (shown - window) / 2
 
   const frame = useRef<HTMLIFrameElement>(null)
+  useImperativeHandle(ref, () => frame.current!)
   const measure = () => {
     const table = frame.current?.contentDocument?.body?.firstElementChild
     const now = table?.getBoundingClientRect().height

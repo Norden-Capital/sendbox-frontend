@@ -1,0 +1,152 @@
+/*
+ * An email as people get it: components/emails/emailPreview.tsx. A stage with a browser
+ * window on it, and a panel beside it. Colors that are not here come from workspace.css.
+ */
+.preview-stage {
+  --flow: cubic-bezier(0.35, 0.15, 0.1, 1); /* as in the builder: playground.css */
+  /* On something: small signs that say "look here". 3:1 or more on the panel. */
+  --note: color-mix(in srgb, #a86a00, #f2b84b var(--dark));
+  --fine: color-mix(in srgb, #1f7a43, #6fd397 var(--dark));
+  --browser-bar: color-mix(in srgb, #faf8f8, #2a2a2b var(--dark));
+  --browser-field: color-mix(in srgb, #ebe7e7, #1c1c1d var(--dark));
+}
+
+/*
+ * The window of the browser. On the way to another device its width moves, and with it how
+ * wide the email is and how high its page is. The email isn't laid out again for that:
+ * the one for computers and the one for phones are both there, and scaled.
+ */
+.browser-window {
+  display: flex;
+  flex-direction: column;
+  width: var(--width, 100%);
+  height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, rgb(50 35 35 / 0.1), rgb(255 255 255 / 0.09) var(--dark)),
+    0 12px 36px -8px color-mix(in srgb, rgb(60 40 40 / 0.28), rgb(0 0 0 / 0.7) var(--dark));
+}
+.browser-page {
+  position: relative;
+  height: calc(var(--page) * 1px);
+  overflow: clip;
+}
+.browser-window .scroller::after {
+  border-radius: 0 0 12px 12px;
+}
+.browser-moving {
+  transition:
+    width 0.6s var(--flow),
+    --email 0.6s var(--flow);
+  & .browser-page {
+    transition: --page 0.6s var(--flow);
+  }
+  & .browser-email {
+    will-change: scale;
+  }
+}
+.browser-layer {
+  position: absolute;
+  inset: 0;
+  &[data-hidden] {
+    visibility: hidden;
+  }
+  &[data-comes] {
+    z-index: 1;
+    /* Short, in the middle of the way: meanwhile there are two texts. */
+    animation: layer-comes 0.24s ease-in-out 70ms backwards;
+  }
+}
+@keyframes layer-comes {
+  from {
+    opacity: 0;
+  }
+}
+/* In the middle, and as wide as --email says: --own is its real width. */
+.browser-email {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50%;
+  transform-origin: 50% 0;
+  scale: calc(var(--email) / var(--own));
+}
+
+/* Around what a check has found. One of its two lines can be seen on every color. */
+.found {
+  position: absolute;
+  min-height: 12px;
+  border-radius: 5px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1.5px var(--pick),
+    0 0 0 2.5px rgb(255 255 255 / 0.95);
+  &[data-current] {
+    background: rgb(37 99 235 / 0.16);
+    box-shadow:
+      0 0 0 2.5px var(--pick),
+      0 0 0 3.5px rgb(255 255 255 / 0.95);
+    animation: found-here 0.5s ease-out 0.25s backwards;
+  }
+}
+@keyframes found-here {
+  from {
+    outline: 3px solid var(--pick);
+    outline-offset: 18px;
+    opacity: 0.2;
+  }
+}
+
+/* The three devices. A plate lies under the one that is shown. */
+.device-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 13px;
+  background: var(--well);
+  padding: 4px;
+  &::before {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
+    border-radius: 10px;
+    background: var(--raised);
+    box-shadow: 0 1px 4px var(--chosen-shadow);
+    content: "";
+    translate: calc(var(--at) * 100%);
+    transition: translate 0.45s var(--flow);
+  }
+}
+
+/* A key of the keyboard */
+.key {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--raised);
+  padding-inline: 5px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11.5px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1.5px 0 var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .browser-moving,
+  .browser-moving .browser-page,
+  .device-switch::before {
+    transition: none;
+  }
+  .browser-layer[data-comes],
+  .found[data-current] {
+    animation: none;
+  }
+}
