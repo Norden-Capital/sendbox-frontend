@@ -71,9 +71,17 @@ const longestStart = 40
 
 /** Its first words: a name to begin with. Nothing if there are none. */
 export function firstWords({ structures }: Section) {
-  const blocks = structures
-    .flatMap(({ containers }) => containers)
-    .flatMap(({ blocks }) => blocks)
+  const first = firstLine(
+    structures.flatMap(({ containers }) => containers).flatMap(({ blocks }) => blocks)
+  )
+  if (first.length <= longestStart) return first
+  // Not in the middle of a word
+  const end = first.lastIndexOf(" ", longestStart)
+  return first.slice(0, end > 0 ? end : longestStart)
+}
+
+/** The first line with words in it, whole */
+export function firstLine(blocks: readonly Block[]) {
   const lines = blocks.flatMap((block) =>
     block.type === "text"
       ? plainText(block.text).split("\n")
@@ -81,10 +89,5 @@ export function firstWords({ structures }: Section) {
         ? [block.text]
         : []
   )
-  const first =
-    lines.map((line) => line.replace(/\s+/g, " ").trim()).find(Boolean) ?? ""
-  if (first.length <= longestStart) return first
-  // Not in the middle of a word
-  const end = first.lastIndexOf(" ", longestStart)
-  return first.slice(0, end > 0 ? end : longestStart)
+  return lines.map((line) => line.replace(/\s+/g, " ").trim()).find(Boolean) ?? ""
 }

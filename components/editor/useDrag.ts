@@ -27,17 +27,20 @@ const scrollEdge = 48
 export function useDrag({
   scroller,
   findPlace,
+  isCovered,
   onDrop,
 }: {
   scroller: React.RefObject<HTMLElement | null>
   findPlace: (dragged: Dragged, at: Point) => DropPlace | undefined
+  /** Where something lies over the canvas, that doesn't scroll. */
+  isCovered?: (at: Point) => boolean
   onDrop: (dragged: Dragged, place: DropPlace) => void
 }) {
   const [drag, setDrag] = useState<Drag>()
-  const latest = useRef({ findPlace, onDrop })
+  const latest = useRef({ findPlace, isCovered, onDrop })
   const stop = useRef<() => void>(undefined)
   useEffect(() => {
-    latest.current = { findPlace, onDrop }
+    latest.current = { findPlace, isCovered, onDrop }
   })
   useEffect(() => () => stop.current?.(), [])
 
@@ -56,7 +59,8 @@ export function useDrag({
       }
       const scroll = () => {
         const box = scroller.current?.getBoundingClientRect()
-        if (box && at[0] > box.left && at[0] < box.right) {
+        const isOver = box && at[0] > box.left && at[0] < box.right
+        if (isOver && !latest.current.isCovered?.(at)) {
           const up = Math.min(at[1] - box.top - scrollEdge, 0)
           const down = Math.max(at[1] - box.bottom + scrollEdge, 0)
           const by = Math.max(-18, Math.min(18, (up + down) / 3))

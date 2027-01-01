@@ -5,7 +5,6 @@ import { useRef, useState } from "react"
 import { Hint } from "@/components/app/hint"
 import { sayProblem } from "@/components/app/messages"
 import { problemText } from "@/components/app/problems"
-import { GalleryAddIcon, GalleryEditIcon, TrashIcon } from "@/components/icons/iconsax"
 import type { ApiError, ApiResult } from "@/lib/apiResult"
 import { changePart } from "@/lib/editor/change"
 import { partAt, type Path } from "@/lib/editor/parts"
@@ -13,6 +12,7 @@ import { emailWidth, type ImageBlock, type VideoBlock } from "@/lib/email/model"
 import { type Picture, pictureTypes, uploadPicture } from "@/lib/pictures"
 
 import { editorCopy } from "../editorCopy"
+import { GalleryAddIcon, GalleryEditIcon, TrashIcon } from "../signs"
 import type { Editor } from "../useEditor"
 import { iconButton } from "./rows"
 
@@ -37,7 +37,7 @@ export function PictureField({
   return (
     <>
       {block.src ? (
-        <div className="flex items-center gap-3 rounded-[14px] bg-well p-2 pr-1.5">
+        <div className="set-cells set-picture flex items-center gap-3 rounded-[14px] bg-well p-2 pr-1.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={block.src}
@@ -55,7 +55,7 @@ export function PictureField({
               {seen?.[0] === block.src && seen[1]}
             </p>
           </div>
-          <div className="flex shrink-0">
+          <div className="set-buttons flex shrink-0">
             <Hint
               text={copy.other}
               aria-label={copy.other}
@@ -87,7 +87,7 @@ export function PictureField({
           type="button"
           aria-disabled={coming || undefined}
           onClick={choose}
-          className="flex h-20 w-full cursor-pointer items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed border-(--well-line) text-[13.5px]/5 text-ink outline-offset-2 outline-ring hover:bg-hover focus-visible:outline-2 aria-disabled:cursor-progress"
+          className="set-cells set-cell set-choose flex h-20 w-full cursor-pointer items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed border-(--well-line) text-[13.5px]/5 text-ink outline-offset-2 outline-ring hover:bg-hover focus-visible:outline-2 aria-disabled:cursor-progress"
         >
           <GalleryAddIcon className="size-5 text-icon" />
           <span role="status">{coming ? copy.coming : copy.choose}</span>

@@ -6,7 +6,6 @@ import { useRef, useState } from "react"
 import { useFrame } from "@/components/app/frameContext"
 import { Hint } from "@/components/app/hint"
 import { problemText } from "@/components/app/problems"
-import { ArchiveAddIcon, TickCircleIcon } from "@/components/icons/iconsax"
 import { longestName } from "@/lib/designs"
 import { firstWords, sectionToKeep } from "@/lib/editor/keep"
 import type { Email } from "@/lib/email/model"
@@ -14,6 +13,7 @@ import { cn } from "@/lib/utils"
 
 import { editorCopy } from "./editorCopy"
 import { field, iconButton, input } from "./fields/rows"
+import { ArchiveAddIcon, TickCircleIcon } from "./signs"
 import { useKeeping } from "./useKept"
 
 const copy = editorCopy.keep

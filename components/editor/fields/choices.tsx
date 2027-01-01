@@ -4,16 +4,12 @@ import { Select } from "@base-ui/react/select"
 
 import { useFrame } from "@/components/app/frameContext"
 import { Hint } from "@/components/app/hint"
-import {
-  type Icon,
-  MobileIcon,
-  MonitorIcon,
-  TickCircleIcon,
-} from "@/components/icons/iconsax"
+import type { Icon } from "@/components/icons/iconsax"
 import type { Block } from "@/lib/email/model"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
+import { MobileIcon, MonitorIcon, TickCircleIcon } from "../signs"
 import { field, Row, Wedge } from "./rows"
 
 export type Option<Value> = { value: Value; name: string; Icon?: Icon }
@@ -39,7 +35,7 @@ export function Choice<Value>({
       role="group"
       aria-label={label}
       className={cn(
-        "min-h-9.5 gap-0.5 rounded-xl bg-well p-0.75",
+        "set-choice min-h-9.5 gap-0.5 rounded-xl bg-well p-0.75",
         wide ? "grid auto-cols-fr grid-flow-col" : "inline-flex"
       )}
     >
@@ -49,7 +45,7 @@ export function Choice<Value>({
           "aria-pressed": own === value,
           onClick: () => own !== value && onChange(own),
           className: cn(
-            "flex h-8 min-w-9.5 cursor-pointer items-center justify-center rounded-[9px] text-[13.5px]/5 whitespace-nowrap text-muted-foreground outline-offset-1 outline-ring hover:text-ink focus-visible:outline-2",
+            "set-cell flex h-8 min-w-9.5 cursor-pointer items-center justify-center rounded-[9px] text-[13.5px]/5 whitespace-nowrap text-muted-foreground outline-offset-1 outline-ring hover:text-ink focus-visible:outline-2",
             "aria-pressed:bg-(--chosen) aria-pressed:text-(--on-chosen) aria-pressed:shadow-[0_1px_5px_var(--chosen-shadow)]",
             Icon ? "text-icon [&_svg]:size-4.25" : wide ? "min-w-0" : "px-2.75"
           ),
@@ -91,7 +87,7 @@ export function Chooser<Value>({
         aria-label={label}
         className={cn(
           field,
-          "w-42 cursor-pointer justify-between pr-2.5 shadow-none outline-offset-1 outline-ring hover:bg-(--quiet-hover) focus-visible:outline-2 data-popup-open:bg-(--quiet-hover)"
+          "set-cell w-42 cursor-pointer justify-between pr-2.5 shadow-none outline-offset-1 outline-ring hover:bg-(--quiet-hover) focus-visible:outline-2 data-popup-open:bg-(--quiet-hover)"
         )}
       >
         <Select.Value />
@@ -136,7 +132,7 @@ export function Switch({
       aria-checked={on}
       onClick={() => onChange(!on)}
       className={cn(
-        "relative h-7 w-11.5 cursor-pointer rounded-full bg-well shadow-[inset_0_0_0_1.5px_var(--well-line)] outline-offset-2 outline-ring transition-colors duration-150 focus-visible:outline-2",
+        "set-switch relative h-7 w-11.5 cursor-pointer rounded-full bg-well shadow-[inset_0_0_0_1.5px_var(--well-line)] outline-offset-2 outline-ring transition-colors duration-150 focus-visible:outline-2",
         "before:absolute before:top-1.5 before:left-1.5 before:size-4 before:rounded-full before:bg-muted-foreground before:transition-transform before:duration-150",
         "aria-checked:bg-ink aria-checked:shadow-none aria-checked:before:translate-x-4.5 aria-checked:before:scale-120 aria-checked:before:bg-on-ink motion-reduce:transition-none motion-reduce:before:transition-none"
       )}
@@ -160,7 +156,7 @@ export function ShowOn({
   const { label, last, ...names } = editorCopy.showOn
   return (
     <Row label={label}>
-      <div role="group" aria-label={label} className="flex gap-1.5">
+      <div role="group" aria-label={label} className="set-choice flex gap-1.5">
         {places.map(({ screen, Icon }) => {
           const other = screen === "computer" ? "phone" : "computer"
           return (
@@ -173,7 +169,7 @@ export function ShowOn({
               onClick={() => {
                 if (value !== screen) onChange(value ? undefined : other)
               }}
-              className="group flex h-9 cursor-pointer items-center gap-1.5 rounded-[11px] bg-well pr-2.75 pl-2.25 text-[13px]/5 text-muted-foreground outline-offset-2 outline-ring hover:text-ink focus-visible:outline-2 aria-disabled:cursor-default aria-pressed:chosen"
+              className="set-cell group flex h-9 cursor-pointer items-center gap-1.5 rounded-[11px] bg-well pr-2.75 pl-2.25 text-[13px]/5 text-muted-foreground outline-offset-2 outline-ring hover:text-ink focus-visible:outline-2 aria-disabled:cursor-default aria-pressed:chosen"
               render={<button type="button" />}
             >
               <Icon className="size-4.25 opacity-60 group-aria-pressed:opacity-100" />

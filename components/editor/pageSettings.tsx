@@ -19,7 +19,7 @@ import { FontRow } from "./controls"
 import { editorCopy } from "./editorCopy"
 import { ColorRow } from "./fields/colorField"
 import { ButtonLooks } from "./fields/looks"
-import { Row, TallRow } from "./fields/rows"
+import { GroupEnd, Row, TallRow } from "./fields/rows"
 import type { Editor } from "./useEditor"
 
 const { did, page: copy } = editorCopy
@@ -49,10 +49,11 @@ export function PageSettings({ editor }: { editor: Editor }) {
   )
   return (
     <>
-      <div className="divide-y divide-part border-b border-part">
-        <h2 className="flex h-13 items-center px-4.5 text-[17px]/6 text-ink">
+      <div className="set-rows divide-y divide-part border-b border-part">
+        <h2 className="set-cell set-heading flex h-13 items-center px-4.5 text-[17px]/6 text-ink">
           {copy.title}
         </h2>
+        <GroupEnd />
         {color(copy.background, email.background, (email, _, background) =>
           changeEmail(email, { background })
         )}
@@ -64,6 +65,7 @@ export function PageSettings({ editor }: { editor: Editor }) {
         />
         {color(copy.color, look.color, setPageColor)}
         {color(copy.linkColor, look.linkColor, setPageLinkColor)}
+        <GroupEnd />
         <TallRow label={copy.buttons}>
           <ButtonLooks
             label={copy.buttons}
@@ -83,11 +85,14 @@ export function PageSettings({ editor }: { editor: Editor }) {
             look.button.color ?? usualColor,
             (email, start, color) => setPageButtonColor(email, start, color, "words")
           )}
+        <GroupEnd />
         <Row label={copy.width}>
-          <span className="text-muted-foreground">{emailWidth} px</span>
+          <span className="set-cell text-muted-foreground">{emailWidth} px</span>
         </Row>
       </div>
-      <p className="px-4.5 pt-3.5 text-[13px]/4.5 text-muted-foreground">{copy.note}</p>
+      <p className="set-tip px-4.5 pt-3.5 text-[13px]/4.5 text-muted-foreground">
+        {copy.note}
+      </p>
     </>
   )
 }

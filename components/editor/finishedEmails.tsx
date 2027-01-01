@@ -4,7 +4,6 @@ import { AlertDialog } from "@base-ui/react/alert-dialog"
 import { memo, useState } from "react"
 
 import { DialogBox, dialogButton } from "@/components/app/dialog"
-import { SearchNormalIcon } from "@/components/icons/iconsax"
 import type { Email } from "@/lib/email/model"
 import {
   type ReadyMade,
@@ -15,7 +14,8 @@ import { cn } from "@/lib/utils"
 
 import { editorCopy } from "./editorCopy"
 import { field, input } from "./fields/rows"
-import { Piece } from "./piece"
+import { halfOf, panelRoom, Piece } from "./piece"
+import { SearchNormalIcon } from "./signs"
 
 const copy = editorCopy.preBuilt
 
@@ -25,10 +25,13 @@ const emails = readyMadeIn("full")
 export const FinishedEmails = memo(function FinishedEmails({
   isEmpty,
   onUse,
+  room = panelRoom,
 }: {
   /** Then there is nothing to lose, and no question. */
   isEmpty: boolean
   onUse: (email: Email) => void
+  /** How wide two pictures can be, in px */
+  room?: number
 }) {
   const [search, setSearch] = useState("")
   const [asked, setAsked] = useState<ReadyMade>()
@@ -42,7 +45,7 @@ export const FinishedEmails = memo(function FinishedEmails({
   }
   return (
     <>
-      <div className="sticky top-0 z-2 bg-(--dialog) px-4.5 pt-3.5 pb-3.5">
+      <div className="set-search sticky top-0 z-2 bg-(--dialog) px-4.5 pt-3.5 pb-3.5">
         <div className={field}>
           <SearchNormalIcon />
           <input
@@ -56,17 +59,17 @@ export const FinishedEmails = memo(function FinishedEmails({
         </div>
       </div>
       {!found.length && (
-        <p role="status" className="px-4.5 text-muted-foreground">
+        <p role="status" className="set-tip px-4.5 text-muted-foreground">
           {copy.nothing}
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-x-2.5 gap-y-4.5 px-4.5 pb-4.5">
+      <ul className="set-pieces set-alone grid grid-cols-2 gap-x-2.5 gap-y-4.5 px-4.5 pb-4.5">
         {found.map((each) => (
-          <li key={each.id} className="group relative min-w-0">
+          <li key={each.id} className="set-piece group relative min-w-0">
             <Piece
               email={readyMadeAsEmail(each)}
               name={each.name}
-              width={157}
+              width={halfOf(room)}
               most={208}
               className="group-focus-within:shadow-[0_0_0_3px_var(--aim)] group-hover:shadow-[0_0_0_3px_var(--aim)]"
             />

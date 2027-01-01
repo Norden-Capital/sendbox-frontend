@@ -20,7 +20,7 @@ export const appCopy = {
   removal: {
     title: "Confirm removal",
     yes: "Yes, remove",
-    removing: "Removing…",
+    doing: "Removing…",
     cancel: "Cancel",
   },
   roles: { OWNER: "Owner", MEMBER: "Member" },

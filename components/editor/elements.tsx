@@ -3,20 +3,7 @@
 import { memo } from "react"
 
 import { emailsCopy } from "@/components/emails/emailsCopy"
-import {
-  CodeCircleIcon,
-  GalleryIcon,
-  type Icon,
-  MinusIcon,
-  MouseSquareIcon,
-  ParagraphspacingIcon,
-  RowHorizontalIcon,
-  ShareIcon,
-  SmallcapsIcon,
-  TextalignJustifycenterIcon,
-  TextIcon,
-  VideoSquareIcon,
-} from "@/components/icons/iconsax"
+import type { Icon } from "@/components/icons/iconsax"
 import type { Movable } from "@/lib/editor/change"
 import { type NewBlock, newBlock, newColumns, newSection } from "@/lib/editor/newParts"
 import type { Email } from "@/lib/email/model"
@@ -28,9 +15,22 @@ import {
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "./editorCopy"
-import { Fold } from "./fields/rows"
+import { Fold, GroupEnd } from "./fields/rows"
 import { KeptGroup } from "./keptGroup"
-import { Piece } from "./piece"
+import { halfOf, panelRoom, Piece } from "./piece"
+import {
+  CodeCircleIcon,
+  GalleryIcon,
+  MinusIcon,
+  MouseSquareIcon,
+  ParagraphspacingIcon,
+  RowHorizontalIcon,
+  ShareIcon,
+  SmallcapsIcon,
+  TextalignJustifycenterIcon,
+  TextIcon,
+  VideoSquareIcon,
+} from "./signs"
 import type { Press } from "./useDrag"
 import type { Kept } from "./useKept"
 
@@ -96,6 +96,7 @@ export const Elements = memo(function Elements({
   onAdd,
   kept,
   keptRef,
+  room = panelRoom,
 }: {
   folds: Folds
   onFold: (name: string, open: boolean) => void
@@ -107,6 +108,8 @@ export const Elements = memo(function Elements({
   onAdd: (part: Movable) => void
   kept: Kept
   keptRef: React.Ref<HTMLElement>
+  /** How wide a picture can be, in px */
+  room?: number
 }) {
   const grab: Grab = (make, show) => ({
     onPointerDown: (event) =>
@@ -118,23 +121,23 @@ export const Elements = memo(function Elements({
   })
   return (
     <>
-      <p className="px-4.5 pt-3.5 pb-1 text-[13px]/4.5 text-muted-foreground">
+      <p className="set-tip px-4.5 pt-3.5 pb-1 text-[13px]/4.5 text-muted-foreground">
         {landing ? copy.landing : copy.tip}
       </p>
-      <div className="divide-y divide-part">
+      <div className="set-rows divide-y divide-part">
         <Fold
           label={copy.basic}
           open={folds.basic ?? true}
           onOpen={(open) => onFold("basic", open)}
         >
-          <div className="grid grid-cols-3 gap-2 px-4.5 pb-4">
+          <div className="set-tiles grid grid-cols-3 gap-2 px-4.5 pb-4">
             {tiles.map(({ name, Icon, make }) => (
               <button
                 key={name}
                 type="button"
                 {...grab(make, { name, Icon })}
                 className={cn(
-                  "flex h-21.75 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-[15px] bg-well text-[13px]/4 text-ink outline-offset-2 outline-ring hover:bg-raised focus-visible:outline-2",
+                  "set-cell flex h-21.75 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-[15px] bg-well text-[13px]/4 text-ink outline-offset-2 outline-ring hover:bg-raised focus-visible:outline-2",
                   held === name && "opacity-40"
                 )}
               >
@@ -144,6 +147,7 @@ export const Elements = memo(function Elements({
             ))}
           </div>
         </Fold>
+        <GroupEnd />
         {!!kept.total && (
           <KeptGroup
             ref={keptRef}
@@ -152,6 +156,7 @@ export const Elements = memo(function Elements({
             onOpen={(open) => onFold("kept", open)}
             held={held}
             grab={grab}
+            room={room}
           />
         )}
         {sections.map(({ kind, name, pieces }) => (
@@ -164,12 +169,12 @@ export const Elements = memo(function Elements({
           >
             <ul
               className={cn(
-                "grid gap-x-2.5 gap-y-3.5 px-4.5 pb-4.5",
-                flat.includes(kind) ? "grid-cols-1" : "grid-cols-2"
+                "set-pieces grid gap-x-2.5 gap-y-3.5 px-4.5 pb-4.5",
+                flat.includes(kind) ? "set-flat grid-cols-1" : "grid-cols-2"
               )}
             >
               {pieces.map(({ id, name, email }) => (
-                <li key={id} className="min-w-0">
+                <li key={id} className="set-piece min-w-0">
                   <button
                     type="button"
                     {...grab(() => structuredClone(email.stripes[0]), {
@@ -184,7 +189,7 @@ export const Elements = memo(function Elements({
                     <Piece
                       email={email}
                       name={name}
-                      width={flat.includes(kind) ? 324 : 157}
+                      width={flat.includes(kind) ? room : halfOf(room)}
                       most={flat.includes(kind) ? undefined : 150}
                       className={pointed}
                     />

@@ -1,0 +1,208 @@
+/*
+ * The badges of the Users page: a strap, and a card with two sides that turns
+ * under it. Colors that are not here come from workspace.css. What one badge
+ * looks like is in components/users.
+ */
+@utility badge {
+  /* The words and buttons on a colored card */
+  --card-text: rgb(22 18 20 / 0.84);
+  --card-ink: #161515;
+  --card-button: rgb(22 18 20 / 0.1);
+  --card-button-hover: rgb(22 18 20 / 0.2);
+  --card-button-line: rgb(22 18 20 / 0.3); /* around one that has nothing to do */
+  --card-strong: rgb(22 18 20 / 0.88);
+  --card-strong-hover: #161214;
+  --card-on-strong: #fff;
+  --card-field: rgb(255 255 255 / 0.5);
+  --card-field-line: rgb(22 18 20 / 0.6);
+  --card-wrong: #6e0a0f;
+  --card-wrong-line: #7c0d12;
+  position: relative;
+  height: 392px;
+  padding-top: 50px;
+  transform-origin: 50% -6px;
+
+  &[data-off] {
+    --card: #59585b;
+    --card-text: #f1efef;
+    --card-ink: #fff;
+    --card-button: rgb(255 255 255 / 0.13);
+    --card-button-hover: rgb(255 255 255 / 0.22);
+    --card-button-line: rgb(255 255 255 / 0.35);
+    --card-strong: #fff;
+    --card-strong-hover: #e9e7e7;
+    --card-on-strong: #161515;
+    --card-field: rgb(0 0 0 / 0.3);
+    --card-field-line: rgb(255 255 255 / 0.62);
+    --card-wrong: #ffc9c5;
+    --card-wrong-line: #ffb3ae;
+  }
+}
+
+/* It stays where it is while the card turns, and is gone when somebody is turned off. */
+@utility badge-strap {
+  position: absolute;
+  z-index: 2;
+  top: -6px;
+  left: 50%;
+  width: 26px;
+  height: 74px;
+  margin-left: -13px;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.25), transparent 25% 75%, rgb(0 0 0 / 0.3)),
+    color-mix(in srgb, #6d6f76, #54565c var(--dark));
+  mask: linear-gradient(transparent, #000 60%);
+
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 5px;
+    width: 16px;
+    height: 9px;
+    border-radius: 0 0 5px 5px;
+    background: linear-gradient(90deg, #8d8f95, #f4f4f6 40%, #7a7c82);
+  }
+  [data-off] > & {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@utility badge-card {
+  position: relative;
+  height: 342px;
+  transform-style: preserve-3d;
+}
+
+/* One side of the card, with the slot for the strap. */
+@utility badge-side {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 34px 18px 18px;
+  text-align: left;
+  color: var(--card-text);
+  backface-visibility: hidden;
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 0.34), transparent 42%, rgb(30 15 25 / 0.16)),
+    var(--card);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 26px 40px -18px color-mix(in srgb, rgb(70 45 45 / 0.5), rgb(0 0 0 / 0.8) var(--dark));
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 13px;
+    left: 50%;
+    width: 44px;
+    height: 10px;
+    margin-left: -22px;
+    border-radius: 5px;
+    background: color-mix(in srgb, #b9b3b2, #0c0c0e var(--dark));
+    box-shadow:
+      inset 0 2px 3px color-mix(in srgb, rgb(60 40 40 / 0.55), #000 var(--dark)),
+      0 1px 0 rgb(255 255 255 / 0.35);
+  }
+}
+
+/* No person yet */
+@utility badge-plain {
+  background: color-mix(in srgb, #f1eeed, #1d1d1f var(--dark));
+  color: var(--foreground);
+  box-shadow:
+    inset 0 0 0 1.5px var(--line),
+    0 26px 40px -18px color-mix(in srgb, rgb(70 45 45 / 0.35), rgb(0 0 0 / 0.6) var(--dark));
+}
+
+/* The two sides of a person's badge. The one that is turned away is `inert` too. */
+@utility badge-front {
+  [data-turned] & {
+    transform: rotateY(180deg);
+  }
+}
+/* From the other direction, or the two would turn against each other */
+@utility badge-back {
+  transform: rotateY(-180deg);
+
+  [data-turned] & {
+    transform: none;
+  }
+}
+
+/* Around both sides while somebody points at the badge, and while it is turned */
+@utility badge-aim {
+  [data-person]:hover &,
+  [data-turned] & {
+    outline: 3px solid var(--aim);
+  }
+}
+
+/* Only when it takes longer than a moment */
+@utility badge-late {
+  animation: badge-late 0s 0.3s backwards;
+}
+@keyframes badge-late {
+  from {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .badge {
+    perspective: 1100px;
+  }
+  .badge-side {
+    transition: transform 0.56s cubic-bezier(0.45, 0.05, 0.25, 1);
+  }
+  .badge-strap {
+    transition:
+      opacity 0.3s ease-in,
+      transform 0.3s ease-in;
+  }
+  .badge[data-person]:hover:not([data-turned]) {
+    animation: badge-swing 0.9s ease-in-out;
+  }
+  .badge[data-settling] {
+    animation: badge-swing 0.9s 0.3s ease-in-out;
+  }
+  .badge-waiting > * {
+    animation: badge-breathe 1.6s ease-in-out infinite;
+  }
+}
+
+/* The other side appears in its place, and nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .badge .badge-side {
+    transform: none;
+    transition: opacity 0.12s linear;
+  }
+  /* Not "visibility": then the side that comes couldn't take the focus yet. */
+  .badge:not([data-turned]) .badge-back,
+  .badge[data-turned] .badge-front {
+    opacity: 0;
+  }
+}
+
+@keyframes badge-swing {
+  25% {
+    transform: rotate(1.3deg);
+  }
+  55% {
+    transform: rotate(-0.8deg);
+  }
+  80% {
+    transform: rotate(0.35deg);
+  }
+}
+@keyframes badge-breathe {
+  50% {
+    opacity: 0.5;
+  }
+}

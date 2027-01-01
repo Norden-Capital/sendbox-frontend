@@ -40,7 +40,11 @@ function Looks<Name extends string>({
   draw: (name: Name) => React.ReactNode
 }) {
   return (
-    <div role="group" aria-label={label} className={cn("grid gap-2", across)}>
+    <div
+      role="group"
+      aria-label={label}
+      className={cn("set-cells set-looks grid gap-2", across)}
+    >
       {names.map((name) => (
         <Hint
           key={name}
@@ -48,7 +52,7 @@ function Looks<Name extends string>({
           aria-label={words[name]}
           aria-pressed={name === value}
           onClick={() => name !== value && onChange(name)}
-          className="flex h-13 cursor-pointer items-center justify-center gap-1.25 rounded-[11px] shadow-[0_0_0_1px_var(--line)] outline-offset-6 outline-ring hover:shadow-[0_0_0_2px_var(--aim)] focus-visible:outline-2 aria-pressed:shadow-[0_0_0_2px_var(--dialog),0_0_0_4px_var(--ink)]"
+          className="set-cell flex h-13 cursor-pointer items-center justify-center gap-1.25 rounded-[11px] shadow-[0_0_0_1px_var(--line)] outline-offset-6 outline-ring hover:shadow-[0_0_0_2px_var(--aim)] focus-visible:outline-2 aria-pressed:shadow-[0_0_0_2px_var(--dialog),0_0_0_4px_var(--ink)]"
           style={{ background: ground }}
           render={<button type="button" />}
         >

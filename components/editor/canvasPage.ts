@@ -11,17 +11,23 @@ import { editorCopy } from "./editorCopy"
  * from outside and measure, so the sandbox never needs scripts.
  */
 
+const edited = ":root:not([data-sent])"
+
 /**
  * What has no height of its own yet gets one, so that it can be seen and clicked.
  * And what is only for computers or only for phones is pale in the other view, so
  * that nobody wonders where it went.
  */
 const styles = `html{overflow:hidden}
-td[data-part]:has(>table:empty){height:84px}
-td[data-part]:empty{height:110px}
-td[data-part]>:is(p,h1,h2,h3):empty::before{content:"${editorCopy.emptyText}";opacity:.5}
-tr.p{display:table-row!important;opacity:.32}
-@media (max-width:${emailWidth}px){tr.p{opacity:1}tr.d{display:table-row!important;opacity:.32}}`
+${edited} td[data-part]:has(>table:empty){height:84px}
+${edited} td[data-part]:empty{height:110px}
+${edited} td[data-part]>:is(p,h1,h2,h3):empty::before{content:"${editorCopy.emptyText}";opacity:.5}
+${edited} tr.p{display:table-row!important;opacity:.32}
+@media (max-width:${emailWidth}px){${edited} tr.p{opacity:1}${edited} tr.d{display:table-row!important;opacity:.32}}`
+
+/** Without all of that: as people get it. */
+export const showAsSent = (page: Document, sent: boolean) =>
+  page.documentElement.toggleAttribute("data-sent", sent)
 
 export const canvasPage = (email: Email) =>
   withPolicy(renderEmail(email, { marks: true }), styles)

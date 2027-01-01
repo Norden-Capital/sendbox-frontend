@@ -44,6 +44,7 @@ export function Writing({
   block,
   emailStyle,
   box,
+  scale = 1,
   part,
   barPlace,
   startAt,
@@ -54,8 +55,10 @@ export function Writing({
 }: {
   block: TextBlock
   emailStyle?: EmailStyle
-  /** Where the words are */
+  /** Where the words are, in the email itself */
   box: Box
+  /** How much smaller than in real the email is drawn */
+  scale?: number
   /** The words with the space around them */
   part: Box
   barPlace?: TextBarPlace
@@ -244,7 +247,12 @@ export function Writing({
     <>
       <div
         className="absolute z-5"
-        style={{ left: box.left, top: box.top, width: box.width }}
+        style={{
+          left: box.left * scale,
+          top: box.top * scale,
+          width: box.width,
+          ...(scale !== 1 && { scale, transformOrigin: "0 0" }),
+        }}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <div

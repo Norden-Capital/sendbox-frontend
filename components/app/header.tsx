@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { Mark } from "@/components/brand/wordmark"
+import { Logo } from "@/components/brand/logo"
 import { fullName } from "@/lib/people"
 
 import { appCopy } from "./appCopy"
@@ -15,10 +15,7 @@ import { PageTile } from "./tile"
 export function Header() {
   return (
     <header className="flex shrink-0 items-center px-(--edge) pt-(--edge)">
-      <p className="flex shrink-0 items-center gap-2 text-[19px]/none text-ink">
-        <Mark className="h-7" />
-        SENDBOX
-      </p>
+      <Logo />
       <HeaderPart />
       <div className="ml-auto flex min-w-0 items-center gap-4.25 pl-4.25">
         <Account />

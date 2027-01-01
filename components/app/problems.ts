@@ -6,7 +6,10 @@ import { appCopy } from "./appCopy"
 export type FormAnswer = { errors?: Record<string, string>; problem?: string }
 
 /** Any problem in our words, by the API's code. */
-export function problemText({ code, retryAfter }: ApiError) {
+export function problemText({
+  code,
+  retryAfter,
+}: Pick<ApiError, "code" | "retryAfter">) {
   const text = appCopy.problems[code] ?? appCopy.otherProblem
   return typeof text === "function" ? text(retryAfter) : text
 }

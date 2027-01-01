@@ -1,17 +1,22 @@
-import { ArrowLeft2Icon } from "@/components/icons/iconsax"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
+import { ArrowLeft2Icon } from "../signs"
+
+/*
+ * The names that start with "set-" have no look of their own. By them, the new builder
+ * gives all of this its own one: app/panels.css.
+ */
 
 /** Everything in the panel that is a button and only an icon */
 export const iconButton = cn(
-  "grid size-8 shrink-0 cursor-pointer place-items-center rounded-[9px] text-icon outline-offset-1 outline-ring hover:bg-hover focus-visible:outline-2",
+  "set-cell set-icon grid size-8 shrink-0 cursor-pointer place-items-center rounded-[9px] text-icon outline-offset-1 outline-ring hover:bg-hover focus-visible:outline-2",
   "aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent [&_svg]:size-4.5"
 )
 
 /** Around what somebody can write in */
 export const field = cn(
-  "flex h-9.5 min-w-0 items-center gap-2 rounded-xl bg-well px-3 text-[13.5px]/5 text-ink shadow-[inset_0_0_0_1px_var(--well-line)]",
+  "set-field flex h-9.5 min-w-0 items-center gap-2 rounded-xl bg-well px-3 text-[13.5px]/5 text-ink shadow-[inset_0_0_0_1px_var(--well-line)]",
   "focus-within:shadow-[inset_0_0_0_2px_var(--ring)] [&>svg]:size-4.25 [&>svg]:shrink-0 [&>svg]:text-icon"
 )
 
@@ -29,8 +34,8 @@ type RowProps = {
 /** Its name on the left, one part on the right */
 export function Row({ label, onBack, children }: RowProps) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3 px-4.5 py-1">
-      <span className="min-w-0">
+    <div className="set-row flex min-h-12 items-center justify-between gap-3 px-4.5 py-1">
+      <span className="set-name min-w-0">
         <span className="block">{label}</span>
         <Back onBack={onBack} />
       </span>
@@ -52,8 +57,8 @@ export function TallRow({
   note?: string
 }) {
   return (
-    <div className="flex flex-col gap-2 px-4.5 pt-2.5 pb-3.25">
-      <div className="flex min-h-6 items-center justify-between gap-3">
+    <div className="set-tall flex flex-col gap-2 px-4.5 pt-2.5 pb-3.25">
+      <div className="set-head flex min-h-6 items-center justify-between gap-3">
         <span className="min-w-0">
           <span className="block">{label}</span>
           <Back onBack={onBack} />
@@ -61,7 +66,7 @@ export function TallRow({
         {end}
       </div>
       {children}
-      {note && <p className="text-xs/4 text-muted-foreground">{note}</p>}
+      {note && <p className="set-note text-xs/4 text-muted-foreground">{note}</p>}
     </div>
   )
 }
@@ -79,6 +84,9 @@ function Back({ onBack }: Pick<RowProps, "onBack">) {
     )
   )
 }
+
+/** Between rows that don't belong together. Only the new builder shows it. */
+export const GroupEnd = () => <span className="set-end hidden" />
 
 /** Turned to where something opens */
 export function Wedge({ className }: { className?: string }) {
@@ -106,7 +114,7 @@ export function Fold({
   children: React.ReactNode
 }) {
   return (
-    <section ref={ref}>
+    <section ref={ref} className="set-stack">
       <button
         type="button"
         aria-expanded={open}
@@ -118,7 +126,7 @@ export function Fold({
             currentTarget.parentElement?.scrollIntoView({ block: "nearest" })
           )
         }}
-        className="flex h-12 w-full cursor-pointer items-center px-4.5 text-left text-[14.5px]/5 text-ink -outline-offset-3 outline-ring hover:bg-hover focus-visible:outline-2"
+        className="set-cell set-fold flex h-12 w-full cursor-pointer items-center px-4.5 text-left text-[14.5px]/5 text-ink -outline-offset-3 outline-ring hover:bg-hover focus-visible:outline-2"
       >
         <span className="flex-1">{label}</span>
         {count !== undefined && (

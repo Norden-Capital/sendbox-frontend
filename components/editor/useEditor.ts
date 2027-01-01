@@ -47,14 +47,19 @@ type Waiting = { key: symbol; path: Path }
 
 type Join = Parameters<typeof record>[3]
 
-/** What is being made, what is selected in it, and everything that can happen to it. */
-export function useEditor(start: Email, root: Path) {
-  const [state, setState] = useState<State>(() => ({
-    history: startHistory<Now, string>({ email: start }, did.opened),
-    writing: false,
-    reveal: 0,
-    waiting: [],
-  }))
+const begin = (email: Email, at?: number): State => ({
+  history: startHistory<Now, string>({ email }, did.opened, at),
+  writing: false,
+  reveal: 0,
+  waiting: [],
+})
+
+/**
+ * What is being made, what is selected in it, and everything that can happen to it.
+ * `at` is when it was opened. Without it: now.
+ */
+export function useEditor(start: Email, root: Path, at?: number) {
+  const [state, setState] = useState<State>(() => begin(start, at))
 
   const actions = useMemo(() => {
     const after = (
@@ -118,6 +123,18 @@ export function useEditor(start: Email, root: Path) {
     }
 
     return {
+      /** Everything from the start, with another email */
+      begin: (email: Email, at?: number) => setState(begin(email, at)),
+      /** For a page that was made before somebody saw it */
+      openedAt: (at: number) =>
+        setState((state) => {
+          const { steps } = state.history
+          const history = {
+            ...state.history,
+            steps: steps.with(0, { ...steps[0], at }),
+          }
+          return { ...state, history }
+        }),
       select: (selected?: Path, { write = false, reveal = false } = {}) =>
         setState(({ history, reveal: count, waiting }) => ({
           waiting,
@@ -173,10 +190,11 @@ export function useEditor(start: Email, root: Path) {
           },
           { reveal: true, write: true }
         ),
-      move: (from: Path, to: Path) =>
+      move: (from: Path, to: Path, options?: { reveal: boolean }) =>
         step(
           ({ email }) => did.moved(partName(partAt(email, from)!)),
-          ({ email }) => movePart(email, from, to, root)
+          ({ email }) => movePart(email, from, to, root),
+          options
         ),
       step: (by: 1 | -1) =>
         onSelected(did.moved, (email, path) => stepPart(email, path, by, root)),

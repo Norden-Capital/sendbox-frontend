@@ -6,7 +6,6 @@ import { Hint } from "@/components/app/hint"
 import { sayProblem } from "@/components/app/messages"
 import { problemText } from "@/components/app/problems"
 import { RemovalQuestion } from "@/components/app/removalQuestion"
-import { TrashIcon } from "@/components/icons/iconsax"
 import type { KeptSection } from "@/lib/designs"
 import { sectionToShow } from "@/lib/editor/keep"
 import { moduleAsEmail } from "@/lib/email/module"
@@ -15,7 +14,8 @@ import { cn } from "@/lib/utils"
 import { editorCopy } from "./editorCopy"
 import type { Grab } from "./elements"
 import { Fold } from "./fields/rows"
-import { Piece } from "./piece"
+import { halfOf, Piece } from "./piece"
+import { TrashIcon } from "./signs"
 import type { Kept } from "./useKept"
 
 const copy = editorCopy.kept
@@ -27,6 +27,7 @@ export function KeptGroup({
   onOpen,
   held,
   grab,
+  room,
   ref,
 }: {
   kept: Kept
@@ -35,6 +36,8 @@ export function KeptGroup({
   /** The name of what is being dragged from the panel */
   held?: string
   grab: Grab
+  /** How wide a picture can be, in px */
+  room: number
   ref: React.Ref<HTMLElement>
 }) {
   const [asked, setAsked] = useState<KeptSection>()
@@ -65,13 +68,17 @@ export function KeptGroup({
 
   return (
     <Fold ref={ref} label={copy.group} count={total} open={open} onOpen={onOpen}>
-      <ul ref={list} className="grid grid-cols-2 gap-x-2.5 gap-y-3.5 px-4.5 pb-4.5">
+      <ul
+        ref={list}
+        className="set-pieces grid grid-cols-2 gap-x-2.5 gap-y-3.5 px-4.5 pb-4.5"
+      >
         {sections.map((section) => (
           <KeptPiece
             key={section.id}
             section={section}
             held={held}
             grab={grab}
+            width={halfOf(room)}
             onRemove={() => {
               setAsked(section)
               setAsking(true)
@@ -80,12 +87,12 @@ export function KeptGroup({
         ))}
       </ul>
       {sections.length < total && (
-        <div className="px-4.5 pb-4.5 text-center">
+        <div className="set-more px-4.5 pb-4.5 text-center">
           <button
             type="button"
             aria-disabled={busy || undefined}
             onClick={more}
-            className="h-9 cursor-pointer rounded-[11px] bg-(--quiet) px-3.5 text-[13.5px]/5 text-ink outline-offset-2 outline-ring hover:bg-(--quiet-hover) focus-visible:outline-2 aria-disabled:opacity-60"
+            className="set-cell h-9 cursor-pointer rounded-[11px] bg-(--quiet) px-3.5 text-[13.5px]/5 text-ink outline-offset-2 outline-ring hover:bg-(--quiet-hover) focus-visible:outline-2 aria-disabled:opacity-60"
           >
             {copy.more}
           </button>
@@ -106,11 +113,13 @@ function KeptPiece({
   section: { name, content },
   held,
   grab,
+  width,
   onRemove,
 }: {
   section: KeptSection
   held?: string
   grab: Grab
+  width: number
   onRemove: () => void
 }) {
   // The same all the time, or its picture would be drawn again and again.
@@ -118,7 +127,7 @@ function KeptPiece({
     moduleAsEmail({ ...content, content: sectionToShow(content.content), id: "", name })
   )
   return (
-    <li className="group relative min-w-0">
+    <li className="set-piece group relative min-w-0">
       <button
         type="button"
         {...grab(() => structuredClone(content.content), { name, picture })}
@@ -130,7 +139,7 @@ function KeptPiece({
         <Piece
           email={picture}
           name={name}
-          width={157}
+          width={width}
           most={150}
           // As high as its button to remove it needs
           least={42}

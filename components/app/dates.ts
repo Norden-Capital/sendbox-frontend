@@ -56,6 +56,12 @@ export function makeDates(
       const parts = read(time)
       return `${namedDay(parts)}, ${parts.hour}:${parts.minute}`
     },
+    /** "Today, 09:41", but only "2026-12-14" for a day that has no name */
+    dayAndLateTime(time: string) {
+      const parts = read(time)
+      const day = namedDay(parts)
+      return day === plainDay(parts) ? day : `${day}, ${parts.hour}:${parts.minute}`
+    },
     /** "09:41" */
     time(time: string) {
       const { hour, minute } = read(time)
@@ -66,6 +72,9 @@ export function makeDates(
       const parts = read(time)
       return `${plainDay(parts)}, ${parts.hour}:${parts.minute}:${parts.second}`
     },
+    /** How many nights until then: 0 for later today. */
+    daysUntil: (time: string) =>
+      today === undefined ? 0 : dayNumber(read(time)) - today,
     /** Whole minutes, both times rounded down: a fresh one-hour link says 60, not 61. */
     minutesUntil: (time: string) =>
       Math.floor(Date.parse(time) / 60_000) - (minute ?? 0),

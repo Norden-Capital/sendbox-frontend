@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import type { ApiError } from "@/lib/apiResult"
 import type { ApiPath } from "@/lib/callApi"
@@ -8,9 +8,14 @@ import type { ApiPath } from "@/lib/callApi"
 import { api } from "./api"
 
 const ASK_AGAIN_MS = 3_000
-const MOST_TIMES = 5
 
-type State<T> = { path?: ApiPath; data?: T; error?: ApiError }
+type State<T> = {
+  path?: ApiPath
+  data?: T
+  error?: ApiError
+  /** How many answers came, useful or not */
+  answers?: number
+}
 
 /**
  * What the API answers at `path`, asked again whenever the path or `refresh`
@@ -24,13 +29,13 @@ export function useApi<T>(
     unfinished,
   }: {
     refresh?: unknown
-    /** For an answer that is still changing: asks again after a moment, a few times. */
+    /** For an answer that is still changing: asks again after a moment, until it isn't. */
     unfinished?: (data: T) => boolean
   } = {}
 ) {
   const [state, setState] = useState<State<T>>({})
   const [round, setRound] = useState(0)
-  const { data } = state
+  const { data, answers } = state
 
   useEffect(() => {
     if (!path) return
@@ -38,29 +43,26 @@ export function useApi<T>(
     void api.get<T>(path, stop.signal).then((result) => {
       if (stop.signal.aborted) return
       setState((old) => {
-        if (result.ok) return { path, data: result.data }
+        const answers = (old.answers ?? 0) + 1
+        if (result.ok) return { path, data: result.data, answers }
         // A refresh that didn't work is no reason to take the page away.
-        return old.path === path && old.data !== undefined
-          ? old
-          : { path, error: result.error }
+        if (old.path !== path || old.data === undefined) {
+          return { path, error: result.error, answers }
+        }
+        // Signed out: asking again would never help.
+        return result.error.code === "UNAUTHORIZED" ? old : { ...old, answers }
       })
     })
     return () => stop.abort()
   }, [path, round, refresh])
 
-  const times = useRef(0)
+  // Also after an answer that was no use, so that a short break ends nothing.
+  const asksAgain = path !== null && data !== undefined && !!unfinished?.(data)
   useEffect(() => {
-    if (data === undefined || !unfinished?.(data)) {
-      times.current = 0
-      return
-    }
-    if (times.current >= MOST_TIMES) return
-    const timer = setTimeout(() => {
-      times.current++
-      setRound((n) => n + 1)
-    }, ASK_AGAIN_MS)
+    if (!asksAgain) return
+    const timer = setTimeout(() => setRound((n) => n + 1), ASK_AGAIN_MS)
     return () => clearTimeout(timer)
-  }, [data, unfinished])
+  }, [asksAgain, answers])
 
   const reload = useCallback(() => {
     setState((old) => (old.error ? {} : old))

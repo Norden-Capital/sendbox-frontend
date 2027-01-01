@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 
+import { SearchField } from "@/components/app/searchField"
 import { segment, segments } from "@/components/app/segments"
-import { SearchNormalIcon } from "@/components/icons/iconsax"
 
 import { emailsCopy } from "./emailsCopy"
 import { emailsPages } from "./emailsPages"
@@ -40,18 +40,11 @@ function Tab({ here, path, name }: { here: string; path: string; name: string })
 function Search() {
   const name = usePreBuiltSearch()
   return (
-    <span className="relative ml-2 max-w-105 min-w-0 flex-1">
-      <SearchNormalIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4.25 -translate-y-1/2 text-muted-foreground" />
-      <input
-        type="search"
-        aria-label={preBuilt.search}
-        placeholder={preBuilt.search}
-        value={name}
-        onChange={(event) => searchPreBuilt(event.target.value)}
-        autoComplete="off"
-        spellCheck={false}
-        className="tile h-(--tile-size) w-full pr-4 pl-10.25 text-ink outline-ring placeholder:text-muted-foreground hover:tile-lit focus-visible:outline-2 [&::-webkit-search-cancel-button]:hidden"
-      />
-    </span>
+    <SearchField
+      label={preBuilt.search}
+      value={name}
+      onChange={(event) => searchPreBuilt(event.target.value)}
+      className="ml-2 max-w-105 flex-1"
+    />
   )
 }

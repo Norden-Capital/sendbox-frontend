@@ -1,0 +1,542 @@
+/*
+ * The ground of the new email builder: plain, and without the light of the
+ * other pages. Its light and dark versions change as in workspace.css.
+ */
+
+/* Also needed behind the page: see components/app/canvas.tsx. */
+:root {
+  --playground-light: #f5f5f5;
+  --playground-dark: #171717;
+}
+
+.workspace.playground {
+  --ground: color-mix(
+    in srgb,
+    var(--playground-light),
+    var(--playground-dark) var(--dark)
+  );
+  background: var(--ground);
+
+  /* Under the page with the email. Soft and wide, and much stronger on dark. */
+  --sheet-shadow:
+    0 1px 3px color-mix(in srgb, rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.4) var(--dark)),
+    0 10px 44px color-mix(in srgb, rgb(0 0 0 / 0.09), rgb(0 0 0 / 0.6) var(--dark));
+
+  /* How things move to a new place: a gentle start, and softly to their end */
+  --flow: cubic-bezier(0.35, 0.15, 0.1, 1);
+}
+
+/*
+ * Two sheets lie on the dots and stand still, from the header to 24px above the end of
+ * the window. What is in them scrolls. The email has all of the window, or its right half
+ * with the HTML in the left one. 48px of the dots stay beside them, and 24px between
+ * them: components/builder/room.ts.
+ */
+.playground-window {
+  container-type: inline-size;
+  /* What goes out on the right makes nothing wider. */
+  overflow: clip;
+}
+.sheet {
+  position: absolute;
+  top: 88px;
+  bottom: 24px;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: var(--sheet-shadow);
+}
+.scroller {
+  height: 100%;
+  /* Around what is reached with the keyboard. Over it, as the email would hide it. */
+  &:not([data-clicked]):has(> :focus-visible)::after {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--ring);
+    border-radius: 6px;
+    content: "";
+    pointer-events: none;
+  }
+}
+/* As everywhere else: lib/scrollbar.ts */
+.scroller-bar {
+  width: 8px;
+}
+.scroller-thumb {
+  background: rgb(128 128 128 / 0.7);
+  &:hover,
+  &:active {
+    background: rgb(128 128 128);
+  }
+}
+
+/*
+ * The page with the email: components/builder/sheet.tsx. On its way to another device
+ * one number moves, how wide the email is, and each version is scaled by it. The email
+ * is not laid out again for that.
+ */
+@property --email {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 600;
+}
+/* How high the email is, how much smaller than in real everything is, and how far the
+   lines of the mail program above the email are open: from 0 to 1. */
+@property --page {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --shrink {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+/* How far the email is from the middle of its page */
+@property --inner {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --opened {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.preview-sheet {
+  left: calc(var(--middle) - var(--width) / 2);
+  width: var(--width);
+  transition: --opened 0.3s var(--flow);
+  &[data-received] {
+    --opened: 1;
+  }
+}
+.sheet-moving {
+  transition:
+    left 0.6s var(--flow),
+    width 0.6s var(--flow),
+    --page 0.6s var(--flow),
+    --email 0.6s var(--flow),
+    --shrink 0.6s var(--flow),
+    --inner 0.6s var(--flow),
+    --opened 0.3s var(--flow);
+}
+.sheet-content {
+  --above: calc(var(--lines) * var(--opened) * var(--shrink));
+  position: relative;
+  isolation: isolate;
+  height: calc((var(--page) + var(--above)) * 1px);
+  overflow: clip;
+}
+.sheet-layer {
+  position: absolute;
+  inset: calc(var(--above) * 1px) 0 0;
+}
+/* They lie still, and the email slides off them. */
+.sheet-lines {
+  width: calc(100% / var(--shrink));
+  scale: var(--shrink);
+  transform-origin: 0 0;
+}
+.preview-sheet:not([data-received]) .sheet-lines {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
+}
+/* In the middle, and held at the spot that stays where it is */
+.sheet-email {
+  position: absolute;
+  top: calc(var(--spot, 0) * 100%);
+  left: calc(50% + var(--inner));
+  translate: -50% calc(var(--spot, 0) * -100%);
+  transform-origin: 50% calc(var(--spot, 0) * 100%);
+}
+.sheet-moving .sheet-email {
+  will-change: scale;
+}
+/* Exactly over the email: components/builder/editing.tsx. It doesn't move with the page. */
+.sheet-marks {
+  position: absolute;
+  top: 0;
+  left: calc(50% + var(--inner));
+  translate: -50%;
+  animation: marks-come 0.2s;
+  &[data-off] {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+}
+/* As high as the page, and over its left edge: what has no room on it stands there. */
+.sheet-beside {
+  position: absolute;
+  top: 88px;
+  bottom: 24px;
+  width: 0;
+}
+@keyframes marks-come {
+  from {
+    opacity: 0;
+  }
+}
+/* As most emails are: white, in the middle, with a little of the page above it */
+.sheet-empty {
+  position: absolute;
+  top: calc(40px * var(--shrink));
+  bottom: calc(40px * var(--shrink));
+  left: calc(50% + var(--inner));
+  z-index: -3;
+  width: calc(var(--email) * 1px);
+  translate: -50%;
+  background: #fff;
+}
+/* Below the one that is seen: still there until that one has appeared */
+.sheet-under {
+  visibility: hidden;
+}
+.sheet-moving .sheet-under {
+  transition: visibility 0s 0.5s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-sheet,
+  .preview-sheet:not([data-received]) .sheet-lines {
+    transition: none;
+  }
+}
+
+/*
+ * The boxes in the header and at the lower left: viewSwitch.tsx, testBox.tsx,
+ * saveBox.tsx and stepsBox.tsx in components/builder. Dark, with a narrow gap around
+ * each of their buttons.
+ */
+.button-box,
+.view-switch {
+  --round: 13px;
+  --small: 5px;
+}
+/* The panels and the bars on the email have these colors too: panels.css. */
+.button-box,
+.playground {
+  --button: color-mix(in srgb, #ececec, #404040 var(--dark));
+  --button-hover: color-mix(in srgb, #e3e3e3, #4a4a4a var(--dark));
+  --button-chosen: color-mix(in srgb, #dadada, #2f2d2d var(--dark));
+  --button-edge: color-mix(in srgb, #cdcdcd, #0b0b0b var(--dark));
+}
+.button-box {
+  display: flex;
+  gap: 2px;
+  border-radius: calc(var(--round) + 3px);
+  background: var(--button-edge);
+  padding: 3px;
+  color: color-mix(in srgb, #555, #b4b4b4 var(--dark));
+}
+.box-button {
+  display: flex;
+  height: 34px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--small);
+  background: var(--button);
+  outline-color: var(--ring);
+  outline-offset: 3px;
+  transition: background-color 0.25s;
+  /* "of", as a list has a hidden field after its button. */
+  &:nth-child(1 of .box-button) {
+    border-start-start-radius: var(--round);
+    border-end-start-radius: var(--round);
+  }
+  &:nth-last-child(1 of .box-button) {
+    border-start-end-radius: var(--round);
+    border-end-end-radius: var(--round);
+  }
+  &:hover,
+  &[data-popup-open] {
+    background: var(--button-hover);
+  }
+  &[aria-pressed="true"] {
+    background: var(--button-chosen);
+  }
+  &:focus-visible {
+    outline-width: 2px;
+    outline-style: solid;
+  }
+  /* There is no email yet, or no step to go to. */
+  &:disabled,
+  &[aria-disabled="true"] {
+    background: var(--button);
+    cursor: default;
+    & > * {
+      opacity: 0.4;
+    }
+  }
+}
+
+/* It floats over the sheets. Emails are never as wide as to lie below it, and the code has
+   room at its end. */
+.steps-box {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  z-index: 1;
+  box-shadow:
+    0 2px 5px color-mix(in srgb, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.35) var(--dark)),
+    0 6px 22px color-mix(in srgb, rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.5) var(--dark));
+}
+
+/* One that is on or off by itself has an outline of its own. The one that lies over the
+   devices looks the same. */
+.outlined {
+  position: relative;
+}
+.outlined::after,
+.view-outline {
+  position: absolute;
+  border: 2px solid var(--ink);
+  pointer-events: none;
+}
+.outlined::after {
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.outlined[aria-pressed="true"]::after {
+  opacity: 1;
+}
+
+/*
+ * The switch. The outline lies over the devices, and takes the place and the corners of
+ * the one that it is on.
+ */
+.view-switch {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  & .box-button {
+    width: 44px;
+    &:nth-last-child(1 of .box-button) {
+      width: 34px;
+    }
+  }
+}
+.view-outline {
+  top: 3px;
+  left: 0;
+  width: 44px;
+  height: 34px;
+  border-radius: var(--small);
+  translate: 3px;
+  transition:
+    translate 0.45s var(--flow),
+    border-radius 0.45s var(--flow);
+}
+.view-switch[data-seen="desktop"] .view-outline {
+  border-radius: var(--round) var(--small) var(--small) var(--round);
+}
+.view-switch[data-seen="tablet"] .view-outline {
+  translate: 49px;
+}
+.view-switch[data-seen="mobile"] .view-outline {
+  translate: 95px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-outline {
+    transition: none;
+  }
+}
+
+/* The sheet with the HTML: components/builder/htmlSheet.tsx. Only greys. */
+.html-sheet {
+  left: 48px;
+  width: calc(50cqw - 60px);
+  background: color-mix(in srgb, #fff, #1f1f1f var(--dark));
+  /* It comes in from the left, as far as the email moves to the right. Not with
+     "translate": that runs a little ahead of the email. */
+  transition:
+    left 0.6s var(--flow),
+    visibility 0.6s;
+  &:not([data-open]) {
+    left: calc(48px - 50cqw);
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .html-sheet {
+    transition:
+      opacity 0.15s,
+      visibility 0.15s;
+    &:not([data-open]) {
+      left: 48px;
+      opacity: 0;
+    }
+  }
+}
+
+/*
+ * What floats over the page while the email is edited, and changes nothing about it: the
+ * structure on the left (components/builder/structure.tsx), and the panel on the right
+ * (components/editor/panel.tsx). 16px from the edges of the page, and each leaves to its
+ * own side. What they look like: panels.css.
+ */
+.side-sheet {
+  top: 104px;
+  /* A fine line too: the page can have any color, also its own. */
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1) var(--dark)),
+    0 2px 6px color-mix(in srgb, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.35) var(--dark)),
+    0 12px 36px color-mix(in srgb, rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.55) var(--dark));
+  transition:
+    left 0.6s var(--flow),
+    right 0.6s var(--flow),
+    opacity 0.25s,
+    visibility 0.6s;
+  /* Until there is an email */
+  &[data-waits] {
+    opacity: 0.5;
+  }
+  &:not([data-open]) {
+    visibility: hidden;
+  }
+}
+.panel-sheet {
+  right: 64px;
+  bottom: 40px;
+  width: 320px;
+  &:not([data-open]) {
+    right: -380px;
+  }
+}
+.structure-sheet {
+  left: 64px;
+  /* 12px above the box with the steps */
+  bottom: 76px;
+  display: flex;
+  width: 240px;
+  flex-direction: column;
+  &:not([data-open]) {
+    left: -300px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-sheet {
+    transition:
+      opacity 0.15s,
+      visibility 0.15s;
+    &:not([data-open]) {
+      opacity: 0;
+    }
+  }
+  .panel-sheet:not([data-open]) {
+    right: 64px;
+  }
+  .structure-sheet:not([data-open]) {
+    left: 64px;
+  }
+}
+
+/* Floats over the HTML, and stays there while that scrolls. Its scrollbar stays free. */
+.copy-html {
+  position: absolute;
+  top: 12px;
+  right: 20px;
+  box-shadow: 0 2px 8px
+    color-mix(in srgb, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4) var(--dark));
+}
+
+/* About an email that is too long, over the end of the page: longNote.tsx */
+.long-note {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  width: max-content;
+  max-width: 560px;
+  align-items: center;
+  gap: 10px;
+  translate: -50%;
+  border-radius: 14px;
+  background: color-mix(in srgb, #fff, #262626 var(--dark));
+  padding: 9px 9px 9px 16px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1) var(--dark)),
+    0 6px 26px color-mix(in srgb, rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.55) var(--dark));
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 18px;
+  animation: marks-come 0.3s;
+}
+.html-code {
+  padding: 24px 28px 64px 0;
+  color: var(--ink);
+  font:
+    12.5px/20px ui-monospace,
+    "Cascadia Mono",
+    Consolas,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.html-line {
+  position: relative;
+  display: block;
+  padding-left: 64px;
+  /* Not in the text, so it isn't copied. */
+  &::before {
+    position: absolute;
+    left: 0;
+    width: 44px;
+    color: color-mix(in srgb, #767676, #8c8c8c var(--dark));
+    content: attr(data-line);
+    text-align: right;
+  }
+  & [data-kind="tag"] {
+    color: color-mix(in srgb, #505050, #bcbcbc var(--dark));
+  }
+  & [data-kind="value"],
+  & [data-kind="comment"] {
+    color: color-mix(in srgb, #727272, #929292 var(--dark));
+  }
+}
+
+/*
+ * Saving: components/builder/saveMenu.tsx. The cloud is bright until everything is
+ * saved. After that it stays so for a moment, with its tick, and then it gets quiet.
+ */
+.save-button {
+  width: 62px;
+  gap: 6px;
+}
+.save-cloud {
+  color: var(--ink);
+}
+.save-button[data-step="saved"] .save-cloud {
+  color: inherit;
+  transition: color 0.4s 1.4s;
+}
+.save-cloud g {
+  transform-origin: 9.7px 14px;
+}
+.save-button[data-step="failed"] .save-cloud {
+  color: color-mix(in srgb, var(--destructive), #ff8a85 var(--dark));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .save-button:not([data-step="save"]) .save-cloud svg {
+    animation: save-comes 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .save-button[data-step="saving"] .save-cloud g {
+    animation: save-turns 1.1s linear infinite;
+  }
+}
+@keyframes save-turns {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes save-comes {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}

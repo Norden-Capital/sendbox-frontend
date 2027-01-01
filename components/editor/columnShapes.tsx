@@ -27,7 +27,11 @@ export function ColumnShapes({
 }) {
   const { columns, shapes: names } = editorCopy
   return (
-    <div role="group" aria-label={columns} className="grid grid-cols-3 gap-2">
+    <div
+      role="group"
+      aria-label={columns}
+      className="set-cells set-shapes grid grid-cols-3 gap-2"
+    >
       {shapes.map((shares, at) => {
         const on = !!containers && isLike(containers, shares)
         return (
@@ -37,7 +41,7 @@ export function ColumnShapes({
             aria-label={names[at]}
             aria-pressed={containers ? on : undefined}
             onClick={() => !on && onChoose(shares)}
-            className="group flex h-10.5 cursor-pointer gap-0.75 rounded-[11px] bg-well p-2 outline-offset-2 outline-ring focus-visible:outline-2 aria-pressed:chosen"
+            className="set-cell group flex h-10.5 cursor-pointer gap-0.75 rounded-[11px] bg-well p-2 outline-offset-2 outline-ring focus-visible:outline-2 aria-pressed:chosen"
             render={<button type="button" />}
           >
             {shares.map((share, index) => (

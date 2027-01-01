@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
 
 import { Hint } from "@/components/app/hint"
 import { Mark } from "@/components/brand/wordmark"
@@ -15,13 +14,13 @@ import {
   RedoArrowIcon,
   UndoArrowIcon,
 } from "@/components/icons/iconsax"
-import { longestName } from "@/lib/designs"
 import type { SaveState } from "@/lib/editor/saving"
 import { cn } from "@/lib/utils"
 
 import { editorCopy as copy } from "./editorCopy"
 import { ExportButton } from "./exportButton"
 import { Choice } from "./fields/choices"
+import { NameField } from "./nameField"
 import { SaveStatus } from "./saveStatus"
 import type { Editor } from "./useEditor"
 
@@ -62,7 +61,7 @@ export function TopBar({
         <ArrowLeft2Icon />
       </Hint>
       <div className="mr-2 ml-1 min-w-0">
-        <Name name={name} onChange={onName} />
+        <NameField name={name} onChange={onName} />
         <SaveStatus state={saving} onAgain={onSaveAgain} />
       </div>
       <div className="tile absolute left-1/2 -translate-x-1/2 [&>div]:min-h-9 [&>div]:bg-transparent [&_button]:h-7.5 [&_button]:w-10.5">
@@ -119,28 +118,4 @@ export function Steps({
       <Icon />
     </Hint>
   ))
-}
-
-/** An empty name isn't one: then the last one stays. */
-function Name({ name, onChange }: { name: string; onChange: (name: string) => void }) {
-  const [typed, setTyped] = useState<string>()
-  return (
-    <input
-      aria-label={copy.name}
-      value={typed ?? name}
-      maxLength={longestName}
-      autoComplete="off"
-      spellCheck={false}
-      onChange={(event) => {
-        setTyped(event.target.value)
-        const next = event.target.value.trim()
-        if (next) onChange(next)
-      }}
-      onBlur={() => setTyped(undefined)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur()
-      }}
-      className="-ml-1.75 block max-w-55 min-w-15 truncate rounded-[7px] bg-transparent px-1.75 text-[14.5px]/4.75 text-ink [field-sizing:content] outline-ring hover:bg-hover focus-visible:outline-2"
-    />
-  )
 }

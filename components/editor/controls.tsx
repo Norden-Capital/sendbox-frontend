@@ -2,14 +2,6 @@
 
 import { useState } from "react"
 
-import {
-  AlignHorizontallyIcon,
-  AlignTopIcon,
-  MouseSquareIcon,
-  TextalignCenterIcon,
-  TextalignLeftIcon,
-  TextalignRightIcon,
-} from "@/components/icons/iconsax"
 import { changePart, chooseColumns, rowOf, sectionOf } from "@/lib/editor/change"
 import { groundAt } from "@/lib/editor/colors"
 import { kindLook } from "@/lib/editor/likeTheRest"
@@ -72,9 +64,17 @@ import { MenuItems, NetworkItems } from "./fields/items"
 import { ButtonLooks, SocialLooks } from "./fields/looks"
 import { Sides, Stepper } from "./fields/numbers"
 import { getPicture, PictureField } from "./fields/pictureField"
-import { Fold, Row, TallRow, Wedge } from "./fields/rows"
+import { Fold, GroupEnd, Row, TallRow, Wedge } from "./fields/rows"
 import { LinesField, LinkField, WordsField } from "./fields/words"
 import { PartButtons } from "./partButtons"
+import {
+  AlignHorizontallyIcon,
+  AlignTopIcon,
+  MouseSquareIcon,
+  TextalignCenterIcon,
+  TextalignLeftIcon,
+  TextalignRightIcon,
+} from "./signs"
 import type { Editor } from "./useEditor"
 
 const { did, controls: copy } = editorCopy
@@ -106,7 +106,7 @@ export function Controls({ editor }: { editor: Editor }) {
   const part = selected && partAt(email, selected)
   if (!part) {
     return (
-      <div className="flex flex-col items-center gap-1 px-7.5 pt-30 text-center text-muted-foreground">
+      <div className="set-nothing flex flex-col items-center gap-1 px-7.5 pt-30 text-center text-muted-foreground">
         <MouseSquareIcon className="mb-2.5 size-8.5 text-icon" />
         <p className="text-base/6 text-ink">{copy.nothing}</p>
         <p>{copy.nothingText}</p>
@@ -118,11 +118,11 @@ export function Controls({ editor }: { editor: Editor }) {
   const shown = partAt(email, own)!
   const name = editorCopy.nameOf(shown)
   return (
-    <div className="divide-y divide-part">
+    <div className="set-rows divide-y divide-part">
       {!isSection(shown) && (
         <nav
           aria-label={copy.way}
-          className="flex h-10 items-center gap-1 px-4.5 text-[13px]/5 text-ink"
+          className="set-cell set-way flex h-10 items-center gap-1 px-4.5 text-[13px]/5 text-ink"
         >
           <button
             type="button"
@@ -135,10 +135,11 @@ export function Controls({ editor }: { editor: Editor }) {
           <span aria-current="true">{name}</span>
         </nav>
       )}
-      <div className="flex h-13 items-center gap-0.5 pr-3 pl-4.5">
-        <h2 className="flex-1 truncate text-[17px]/6 text-ink">{name}</h2>
+      <div className="set-row set-title flex h-13 items-center gap-0.5 pr-3 pl-4.5">
+        <h2 className="set-name flex-1 truncate text-[17px]/6 text-ink">{name}</h2>
         <PartButtons editor={editor} path={own} />
       </div>
+      <GroupEnd />
       {isSection(shown) ? (
         <SectionControls
           key={pathText(own)}
@@ -179,6 +180,7 @@ function BlockControls({
   return (
     <>
       <Own block={block} path={path} editor={editor} set={set} />
+      <GroupEnd />
       <ShowOn value={block.showOn} onChange={(showOn) => set(did.showOn, { showOn })} />
       {block.type === "button" && (
         <Fold
@@ -442,9 +444,9 @@ function TextControls(props: Props<"text">) {
           onChange={(bold) => set(did.look, { bold: bold || undefined })}
         />
       </Row>
-      <div className="px-4.5 pt-1.25 pb-3.25">
-        <div className="flex min-h-9.5 items-center justify-between">
-          <span>{copy.size}</span>
+      <div className="set-stack px-4.5 pt-1.25 pb-3.25">
+        <div className="set-row flex min-h-9.5 items-center justify-between">
+          <span className="set-name">{copy.size}</span>
           <Stepper
             label={copy.size}
             value={size}
@@ -453,7 +455,7 @@ function TextControls(props: Props<"text">) {
             onChange={setSize}
           />
         </div>
-        <div className="mt-2">
+        <div className="set-wide mt-2">
           <Choice
             wide
             label={copy.quickSizes}
@@ -463,6 +465,7 @@ function TextControls(props: Props<"text">) {
           />
         </div>
       </div>
+      <GroupEnd />
       <OwnColor {...props} />
       {hasLink(block) && (
         <ColorRow
@@ -586,6 +589,7 @@ function ButtonControls({ block, path, editor, set }: Props<"button">) {
           }
         />
       )}
+      <GroupEnd />
       <TallRow label={copy.words}>
         <WordsField
           label={copy.words}
@@ -600,6 +604,7 @@ function ButtonControls({ block, path, editor, set }: Props<"button">) {
           onChange={(link) => set(did.link, { link }, "link")}
         />
       </TallRow>
+      <GroupEnd />
       <ColorRow
         label={copy.color}
         value={colorOfLook(look)}
@@ -680,6 +685,7 @@ function PlacedPicture(props: Props<"image"> | Props<"video">) {
   const set = props.set as Props<"image">["set"]
   return (
     <>
+      <GroupEnd />
       <Width {...props} />
       <Corners
         radius={block.radius}
@@ -769,6 +775,7 @@ function SocialControls({ block, path, editor, set }: Props<"social">) {
           }
         />
       </TallRow>
+      <GroupEnd />
       <SmallMediumLarge
         value={socialSizes.findIndex((each) => each === size)}
         onChange={(at) => set(did.size, { size: socialSizes[at] })}
@@ -802,6 +809,7 @@ function MenuControls(props: Props<"menu">) {
           onChange={(items, stroke) => set(did.menu, { items }, stroke ?? "items")}
         />
       </TallRow>
+      <GroupEnd />
       <OwnFont {...props} />
       <Row label={copy.size}>
         <Stepper
@@ -940,6 +948,7 @@ function SectionControls({
           change(did.color, (each) => setBackground(each, color), stroke, Infinity)
         }
       />
+      <GroupEnd />
       {(["above", "below", "beside"] as const).map((where) => (
         <Row key={where} label={copy.spaces[where]}>
           <Stepper
@@ -998,6 +1007,7 @@ function SectionControls({
           />
         </Row>
       )}
+      <GroupEnd />
       <ShowOn
         value={section.showOn}
         onChange={(showOn) => change(did.showOn, (each) => ({ ...each, showOn }))}

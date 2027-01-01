@@ -3,11 +3,11 @@
 import { useState } from "react"
 
 import { Hint } from "@/components/app/hint"
-import { ExportArrow01Icon, Link2Icon } from "@/components/icons/iconsax"
 import { asAnyLink } from "@/lib/editor/videoLink"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
+import { ExportArrow01Icon, Link2Icon } from "../signs"
 import { field, iconButton, input } from "./rows"
 
 type Props = {

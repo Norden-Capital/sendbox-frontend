@@ -5,12 +5,12 @@ import { useRef } from "react"
 
 import { useFrame } from "@/components/app/frameContext"
 import { Hint } from "@/components/app/hint"
-import { AddIcon, MenuIcon, TrashIcon } from "@/components/icons/iconsax"
 import type { SocialNetwork } from "@/lib/email/model"
 import { networks } from "@/lib/email/render"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
+import { AddIcon, MenuIcon, TrashIcon } from "../signs"
 import { Sign } from "./looks"
 import { iconButton } from "./rows"
 import { useLink } from "./words"
@@ -46,12 +46,12 @@ function Items<Item>({
   )
   const at = useRef(list)
   return (
-    <div className="grid gap-1.5">
+    <div className="set-cells set-items grid gap-1.5">
       {list.map((item, index) => (
         // By its place: the handle that is dragged has to stay the same.
         <div
           key={index}
-          className="flex h-11.5 items-center rounded-xl bg-well pr-1 pl-0.5"
+          className="set-item flex h-11.5 items-center rounded-xl bg-well pr-1 pl-0.5"
         >
           <button
             type="button"
@@ -89,7 +89,7 @@ function Items<Item>({
               const items = event.currentTarget.parentElement!.parentElement!
               items.children[next].querySelector("button")?.focus()
             }}
-            className="grid h-9 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-icon outline-ring focus-visible:outline-2 active:cursor-grabbing"
+            className="set-cell set-handle grid h-9 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-icon outline-ring focus-visible:outline-2 active:cursor-grabbing"
           >
             <MenuIcon className="size-4" />
           </button>
@@ -111,7 +111,7 @@ function Items<Item>({
 }
 
 const addButton =
-  "flex h-9 cursor-pointer items-center justify-center gap-1.75 rounded-xl text-[13.5px]/5 text-ink outline-ring hover:bg-hover focus-visible:outline-2 data-popup-open:bg-hover [&_svg]:size-4.5 [&_svg]:text-icon"
+  "set-cell flex h-9 cursor-pointer items-center justify-center gap-1.75 rounded-xl text-[13.5px]/5 text-ink outline-ring hover:bg-hover focus-visible:outline-2 data-popup-open:bg-hover [&_svg]:size-4.5 [&_svg]:text-icon"
 
 const line =
   "block w-full min-w-0 rounded-[5px] bg-transparent px-1 text-ellipsis outline-ring placeholder:text-muted-foreground focus-visible:outline-2"
@@ -167,7 +167,7 @@ export function MenuItems({
       }
     >
       {(item, change) => (
-        <div className="min-w-0 flex-1">
+        <div className="set-cell set-lines min-w-0 flex-1">
           <input
             aria-label={copy.words}
             value={item.text}
@@ -237,8 +237,8 @@ export function NetworkItems({
         const { name } = networks[item.network]
         return (
           <>
-            <Sign network={item.network} className="mx-1 size-4.25 shrink-0" />
-            <div className="min-w-0 flex-1">
+            <Sign network={item.network} className="set-sign mx-1 size-4.25 shrink-0" />
+            <div className="set-cell set-lines min-w-0 flex-1">
               <span className="block px-1 text-[13.5px]/4.75 text-ink">{name}</span>
               <LinkLine
                 label={copy.linkOf(name)}

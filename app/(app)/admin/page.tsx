@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 
-import { appPages } from "@/components/app/appPages"
+import { adminPages } from "@/components/admin/adminPages"
 import { OwnerOnly } from "@/components/app/ownerOnly"
-import { PageHeading } from "@/components/app/pageHeading"
 import { SignedInPage } from "@/components/app/signedInPage"
+import { UsersPage } from "@/components/users/usersPage"
 
-const { name, path } = appPages.admin
+const { name, path } = adminPages.users
 
 export const metadata: Metadata = { title: name }
 
@@ -13,7 +13,7 @@ export default function Page({ searchParams }: PageProps<"/admin">) {
   return (
     <SignedInPage path={path} searchParams={searchParams}>
       <OwnerOnly>
-        <PageHeading>{name}</PageHeading>
+        <UsersPage />
       </OwnerOnly>
     </SignedInPage>
   )

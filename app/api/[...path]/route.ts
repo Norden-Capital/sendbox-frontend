@@ -47,6 +47,7 @@ const CALLS = [
   "POST designs/*/copy",
   "POST pictures",
   "POST pictures/video",
+  "POST test-emails",
 ].map((call) => new RegExp(`^${call.replaceAll("*", "[\\w-]+")}$`))
 
 /** A password check on a busy server takes a while, and so does the picture of a video. */
@@ -58,7 +59,9 @@ const KB = 1024
 function mostBytes(path: string) {
   // A picture of 4 MB, and what a form puts around it
   if (path === "pictures") return (4 * KB + 64) * KB
-  return path.startsWith("designs") ? KB * KB : 64 * KB
+  // With a whole email in it
+  if (path.startsWith("designs") || path === "test-emails") return KB * KB
+  return 64 * KB
 }
 
 const PASSED_BACK = ["Content-Type", "Content-Disposition", "Retry-After"]

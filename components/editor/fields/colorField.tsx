@@ -84,7 +84,7 @@ export function ColorRow({
             aria-label={`${label}: ${colors.value ?? copy.none}`}
             className={cn(
               field,
-              "shrink-0 cursor-pointer pr-2.5 pl-3 shadow-none outline-offset-1 outline-ring hover:bg-(--quiet-hover) focus-visible:outline-2 data-popup-open:bg-(--quiet-hover)"
+              "set-cell shrink-0 cursor-pointer pr-2.5 pl-3 shadow-none outline-offset-1 outline-ring hover:bg-(--quiet-hover) focus-visible:outline-2 data-popup-open:bg-(--quiet-hover)"
             )}
           >
             <Swatch color={colors.value} />

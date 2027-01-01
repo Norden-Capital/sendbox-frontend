@@ -4,6 +4,9 @@
 @import "./light.css";
 @import "./entry.css";
 @import "./workspace.css";
+@import "./badges.css";
+@import "./playground.css";
+@import "./panels.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -35,6 +35,7 @@ export function startSaving({
   saved,
   sent,
   calls,
+  byHand = false,
   keep,
   tell,
 }: {
@@ -43,6 +44,8 @@ export function startSaving({
   saved?: Saved
   sent?: Sent
   calls: DesignCalls
+  /** Only when somebody asks for it: `change` and then `now`. Nothing by itself. */
+  byHand?: boolean
   /** Nothing when the server has it all. */
   keep: (unsaved: Unsaved | undefined) => void
   tell: (state: SaveState, more: { saved?: Saved; problem?: SaveProblem }) => void
@@ -61,7 +64,7 @@ export function startSaving({
 
   function later(ms: number) {
     clearTimeout(timer)
-    timer = setTimeout(now, ms)
+    if (!byHand) timer = setTimeout(now, ms)
   }
 
   function now() {
@@ -69,9 +72,9 @@ export function startSaving({
     if (!wanted || problem?.needs) return running
     running ??= send().finally(() => {
       running = undefined
-      // Written meanwhile. Whoever leaves doesn't wait any more.
+      // Written meanwhile. Whoever leaves or has asked for it doesn't wait any more.
       if (wanted && !problem) {
-        if (leaving) return now()
+        if (leaving || byHand) return now()
         later(afterMs)
       }
     })

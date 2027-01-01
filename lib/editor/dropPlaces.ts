@@ -9,6 +9,28 @@ export type Box = { left: number; top: number; width: number; height: number }
 /** Where each part is drawn, by its path as text. */
 export type Boxes = ReadonlyMap<string, Box>
 
+/** The same where everything is drawn larger or smaller. */
+export const scaleBox = ({ left, top, width, height }: Box, scale: number): Box => ({
+  left: left * scale,
+  top: top * scale,
+  width: width * scale,
+  height: height * scale,
+})
+
+/** As much of a box as lies in another one, and not closer than `away` to its edge. */
+export function keepInside(box: Box, around: Box, away: number): Box {
+  const left = Math.max(box.left, around.left + away)
+  const top = Math.max(box.top, around.top + away)
+  const right = Math.min(box.left + box.width, around.left + around.width - away)
+  const bottom = Math.min(box.top + box.height, around.top + around.height - away)
+  return {
+    left,
+    top,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
+  }
+}
+
 /** Where something lands, and the line or area that says so. */
 export type DropPlace = { to: Path; mark: Box; area?: boolean }
 

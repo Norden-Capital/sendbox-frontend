@@ -23,7 +23,9 @@ const parts = await import("../lib/editor/parts")
 const change = await import("../lib/editor/change")
 const words = await import("../lib/editor/words")
 const { goTo, record, redo, replaceNow, startHistory, stateNow, undo } = await import("../lib/editor/history")
-const { dropPlaceAt } = await import("../lib/editor/dropPlaces")
+const { dropPlaceAt, keepInside, scaleBox } = await import("../lib/editor/dropPlaces")
+const { layOf } = await import("../components/builder/room")
+const tree = await import("../lib/editor/tree")
 const { likeTheRest, kindLook } = await import("../lib/editor/likeTheRest")
 const colors = await import("../lib/editor/colors")
 const looks = await import("../lib/editor/looks")
@@ -498,6 +500,25 @@ test("saving: a while after the last change, and then with its own address", asy
   assert.deepEqual(seen.states, ["saving", "saved", "saving", "saved"])
 })
 
+test("saving by hand: nothing by itself, also not after a problem", async (t) => {
+  const pretend = server("down")
+  const { saving, seen, wait } = saver(t.mock.timers, pretend, { byHand: true })
+  saving.change(work("a"))
+  await wait(600_000)
+  assert.deepEqual(pretend.calls, [])
+  void saving.now()
+  await wait(600_000)
+  assert.equal(seen.states.at(-1), "failed")
+  assert.deepEqual(pretend.calls, [["post", "a"]])
+  // Asked again, with something newer: first what may be there already, then that.
+  saving.change(work("b"))
+  void saving.now()
+  await wait(0)
+  assert.deepEqual(pretend.calls.slice(1), [["post", "a"], ["put", "b"]])
+  assert.equal(seen.states.at(-1), "saved")
+  assert.equal(pretend.designs.length, 1)
+})
+
 test("saving: nothing for a change that was taken back", async (t) => {
   const pretend = server()
   const start = work("a")
@@ -919,4 +940,100 @@ test("a kept section is called like its first words", () => {
   const long = called(text("Everything we have finished in the last four weeks"))
   assert.equal(long, "Everything we have finished in the last")
   assert.equal(called(text("a".repeat(90))).length, 40)
+})
+
+test("a smaller page has its boxes in the same places", () => {
+  const box = { left: 100, top: 40, width: 600, height: 80 }
+  assert.deepEqual(scaleBox(box, 0.5), { left: 50, top: 20, width: 300, height: 40 })
+  const page = { left: 200, top: 0, width: 400, height: 1000 }
+  assert.deepEqual(keepInside(box, page, 4), { left: 204, top: 40, width: 392, height: 80 })
+  assert.equal(keepInside({ ...box, left: 700 }, page, 4).width, 0)
+})
+
+test("the panels take no room from the page, and never cover the email", () => {
+  for (let window = 1100; window <= 2600; window += 20) {
+    for (const width of [undefined, 360, 402, 600, 744, 1024, 1536, 2560]) {
+      const open = layOf("editing", window, width)
+      const whole = layOf("whole", window, width)
+      assert.deepEqual([whole.shift, whole.inner], [0, 0])
+      // The structure ends 304 px from the left, the panel starts 384 px from the right.
+      const half = (Math.min(width ?? 600, 600) * open.scale) / 2
+      const middle = window / 2 + open.shift + open.inner
+      assert.ok(middle - half >= 304 && middle + half <= window - 384, `${window} ${width}`)
+      assert.ok(window / 2 + open.shift - open.page / 2 >= 48 - 0.01, `${window} ${width}`)
+      if (!width) assert.deepEqual([open.page, open.shift], [whole.page, 0])
+      if (window >= 1320) assert.equal(open.scale, whole.scale)
+      if (window >= 1400) assert.deepEqual([open.shift, open.inner], [0, 0])
+    }
+  }
+})
+
+test("the list shows sections, blocks, and columns where there are several", () => {
+  const two = { type: "structure", containers: [container(text("a"), text("b")), container()] }
+  const all = freeze(email(stripe(row(container(text("one")))), stripe(two, row(container(text("c")))), stripe(row(container()))))
+  const show = (open) => tree.linesOf(all, new Set(open)).map(({ path, level, place, count, opens }) => [path.join("."), level, `${place}/${count}`, opens])
+  assert.deepEqual(show([]), [["0", 1, "1/3", true], ["1", 1, "2/3", true], ["2", 1, "3/3", false]])
+  assert.deepEqual(show([1, 2]), [
+    ["0", 1, "1/3", true],
+    ["1", 1, "2/3", true],
+    ["1.0.0", 2, "1/3", false],
+    ["1.0.0.0", 3, "1/2", false],
+    ["1.0.0.1", 3, "2/2", false],
+    ["1.0.1", 2, "2/3", false],
+    ["1.1.0.0", 2, "3/3", false],
+    ["2", 1, "3/3", false],
+  ])
+  const lines = tree.linesOf(all, new Set([1]))
+  assert.equal(tree.lineOf(lines, [0, 0, 0, 0]), 0)
+  assert.equal(tree.lineOf(lines, [1, 0, 0, 1]), 4)
+  assert.equal(tree.lineOf([], [0]), -1)
+})
+
+test("names in the list: words, what a picture shows, or nothing", () => {
+  const picture = { type: "image", src: "", alt: " A ring ", width: 10 }
+  assert.equal(tree.ownName(text("  Two\nlines ")), "Two")
+  assert.equal(tree.ownName(picture), "A ring")
+  assert.equal(tree.ownName({ type: "divider" }), "")
+  assert.equal(tree.ownName(stripe(row(container({ type: "divider" }, picture)))), "A ring")
+  assert.equal(tree.ownName(stripe(row(container(picture, text("Hello"))))), "Hello")
+})
+
+test("moving by the list: everywhere it lands, the email can do it, and nothing is lost", () => {
+  const two = { type: "structure", containers: [container(text("a"), text("b")), container()] }
+  const all = freeze(email(stripe(row(container(text("one")))), stripe(two), stripe(row(container(text("c"), text("d")))), stripe(row(container()))))
+  const words = (each) => [...JSON.stringify(each).matchAll(/"text":"([^"]*)"/g)].map(([, word]) => word).sort()
+  const reached = new Set()
+  for (const open of [[], [0, 1, 2, 3], [1]]) {
+    const lines = tree.linesOf(all, new Set(open))
+    for (const { path: from, part } of tree.linesOf(all, new Set([0, 1, 2, 3]))) {
+      if (from.length === 3) continue
+      for (let y = -1; y <= lines.length + 1; y += 0.1) {
+        const place = tree.listPlaceAt(all, lines, part, y)
+        assert.ok(place && change.canPut(all, part, place.to), `${from} ${y}`)
+        assert.ok(place.line >= 0 && place.line <= lines.length)
+        const { email: moved, path } = change.movePart(all, from, place.to)
+        assert.deepEqual(words(moved), words(all))
+        assert.equal(parts.partAt(moved, path).type, part.type)
+        if (from.length === 4) reached.add(place.to.join("."))
+      }
+    }
+  }
+  // Every place that a block can have, but for a section of its own before the first
+  for (const to of ["0", "1", "2", "3", "4", "0.0.0.0", "0.0.0.1", "1.0.0.0", "1.0.0.1", "1.0.0.2", "1.0.1.0", "2.0.0.0", "2.0.0.1", "2.0.0.2", "3.0.0.0"]) {
+    assert.ok(reached.has(to), to)
+  }
+})
+
+test("open sections stay open wherever they go", () => {
+  const all = freeze(email(...["a", "b", "c", "d"].map((each) => stripe(row(container(text(each), text(`${each}2`)))))))
+  const follow = (after) => [...tree.followSections(all, after)].sort(([a], [b]) => a - b).map(([, now]) => now)
+  assert.deepEqual(follow(all), [0, 1, 2, 3])
+  assert.deepEqual(follow(change.movePart(all, [0], [3]).email), [2, 0, 1, 3])
+  assert.deepEqual(follow(change.movePart(all, [0, 0, 0, 0], [3, 0, 0, 0]).email), [0, 1, 2, 3])
+  assert.deepEqual(follow(change.copyPart(all, [1]).email), [0, 1, 3, 4])
+  assert.deepEqual([...tree.followSections(all, change.removePart(all, [1]))], [[0, 0], [2, 1], [3, 2]])
+  const one = freeze(email(stripe(row(container(text("x")))), stripe(row(container(text("y"), text("z"))))))
+  const { email: gone } = change.movePart(one, [0, 0, 0, 0], [1, 0, 0, 1])
+  assert.deepEqual([...tree.followSections(one, gone)], [[1, 0]])
+  assert.deepEqual([...tree.followSections(one, change.changePart(one, [0, 0, 0, 0], { text: "new" }))].sort(), [[0, 0], [1, 1]])
 })

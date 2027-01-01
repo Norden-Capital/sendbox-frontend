@@ -10,6 +10,7 @@ import {
   type Measures,
   picturesLoading,
   redraw,
+  showAsSent,
 } from "./canvasPage"
 
 const none: Measures = { boxes: new Map(), words: new Map(), height: 0 }
@@ -18,7 +19,12 @@ const asText = ({ boxes, words, height }: Measures) =>
   JSON.stringify([height, ...boxes, ...words])
 
 /** Keeps the frame like the email, and knows where each part is in it. */
-export function useCanvas(email: Email, width: number) {
+export function useCanvas(
+  email: Email,
+  width: number,
+  /** `sent`: as people get it, without what only helps to edit it */
+  { sent = false }: { sent?: boolean } = {}
+) {
   const frame = useRef<HTMLIFrameElement>(null)
   // The first page only. Afterwards, redraw() changes it.
   const [page] = useState(() => canvasPage(email))
@@ -37,6 +43,7 @@ export function useCanvas(email: Email, width: number) {
   useLayoutEffect(() => {
     const page = getPage()
     if (!page || !isReady(page)) return
+    showAsSent(page, sent)
     redraw(page, email)
     // Sizes are only known once it is drawn, and this is before anybody sees it.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -50,7 +57,7 @@ export function useCanvas(email: Email, width: number) {
       if (!waiting || ++looks > 100) clearInterval(timer)
     }, 150)
     return () => clearInterval(timer)
-  }, [email, width, loads, getPage, measureAgain])
+  }, [email, width, sent, loads, getPage, measureAgain])
 
   useEffect(
     () => watchPictures({ getPage, onBack: measureAgain }),

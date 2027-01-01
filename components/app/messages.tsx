@@ -13,6 +13,9 @@ export function sayProblem(text: string) {
   messages.add({ description: text, priority: "high", timeout: 0 })
 }
 
+/** Once it isn't true any more */
+export const problemSolved = () => messages.close()
+
 export function Messages() {
   const { popups } = useFrame()
   return (

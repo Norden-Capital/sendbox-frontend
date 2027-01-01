@@ -5,12 +5,6 @@ import { useState } from "react"
 
 import { useFrame } from "@/components/app/frameContext"
 import { Hint } from "@/components/app/hint"
-import {
-  Link2Icon,
-  TextBoldIcon,
-  TextItalicIcon,
-  TextUnderlineIcon,
-} from "@/components/icons/iconsax"
 import type { TextBarPlace } from "@/lib/editor/barPlaces"
 import type { Box } from "@/lib/editor/dropPlaces"
 import type { Look } from "@/lib/editor/words"
@@ -21,6 +15,7 @@ import { editorCopy } from "./editorCopy"
 import { ColorWindow, type OnColor, Swatch } from "./fields/colorField"
 import { LinkField } from "./fields/words"
 import { Bar } from "./partBars"
+import { Link2Icon, TextBoldIcon, TextItalicIcon, TextUnderlineIcon } from "./signs"
 
 /** It is always the same, so its place is known before it is drawn. In px. */
 export const textBarSize = { width: 177, height: 38 }
@@ -34,7 +29,7 @@ const looks = [
 export type TextLook = (typeof looks)[number]["look"]
 
 const button =
-  "grid size-7.5 shrink-0 cursor-pointer place-items-center rounded-[9px] text-icon outline-ring hover:bg-hover focus-visible:outline-2 aria-pressed:chosen data-popup-open:bg-hover [&_svg]:size-4.5"
+  "set-cell grid size-7.5 shrink-0 cursor-pointer place-items-center rounded-[9px] text-icon outline-ring hover:bg-hover focus-visible:outline-2 aria-pressed:chosen data-popup-open:bg-hover [&_svg]:size-4.5"
 
 /** The text keeps the keyboard and what is selected in it. */
 const keep = (event: React.SyntheticEvent) => event.preventDefault()
@@ -90,7 +85,7 @@ export function TextBar({
           <Icon />
         </Hint>
       ))}
-      <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+      <span aria-hidden className="set-line mx-1 h-5 w-px bg-line" />
       <ColorWindow
         label={wordsColor}
         value={color}
@@ -122,6 +117,7 @@ export function TextBar({
           aria-label={wordsLink.open}
           onPointerDown={keep}
           onMouseDown={keep}
+          data-on={!!link || undefined}
           className={cn(button, link && "chosen")}
           render={<Popover.Trigger />}
         >

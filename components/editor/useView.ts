@@ -39,9 +39,10 @@ export function useView(scroller: Element, zero: Element, changed: unknown) {
   useLayoutEffect(() => {
     const area = scroller.current!
     const read = () => {
-      const from = zero.current!.getBoundingClientRect()
+      // Both can come at once. Then the observer below is the first to find it.
+      if (!area.clientWidth || !zero.current) return
+      const from = zero.current.getBoundingClientRect()
       const to = area.getBoundingClientRect()
-      if (!area.clientWidth) return
       const next = {
         left: to.left - from.left + viewEdge,
         top: to.top - from.top + viewEdge,

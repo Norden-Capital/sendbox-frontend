@@ -84,7 +84,9 @@ export function keepDraft(
       timer ??= setTimeout(writeNow, 300)
     },
     writeNow,
+    /** Only the first time: by then, somebody else may go on with it. */
     close() {
+      if (closed) return
       writeNow()
       closed = true
       free?.()

@@ -67,3 +67,6 @@ export const fullName = (user: {
   firstName: string | null
   lastName: string | null
 }) => [user.firstName, user.lastName].filter(Boolean).join(" ")
+
+/** What to call them. Not everybody has added their name. */
+export const nameOf = (user: User) => fullName(user) || user.username

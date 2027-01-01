@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import type { Screen } from "@/components/emails/emailFrame"
 import {
@@ -13,7 +13,7 @@ import {
 } from "@/components/icons/iconsax"
 import { placeTextBar } from "@/lib/editor/barPlaces"
 import { changePart, isEmpty, type Movable } from "@/lib/editor/change"
-import type { Box, Boxes } from "@/lib/editor/dropPlaces"
+import { type Box, type Boxes, keepInside, scaleBox } from "@/lib/editor/dropPlaces"
 import { newColumns, newSection } from "@/lib/editor/newParts"
 import { markByHand } from "@/lib/editor/pageLook"
 import {
@@ -29,6 +29,7 @@ import {
 import type { Email, TextBlock } from "@/lib/email/model"
 import { cn } from "@/lib/utils"
 
+import { Beside, type BesideProps } from "./beside"
 import { emptySheet, hasWordsIn, hideWords } from "./canvasPage"
 import { ColumnWidths } from "./columnWidths"
 import { editorCopy } from "./editorCopy"
@@ -51,37 +52,90 @@ type Point = readonly [x: number, y: number]
  * at, what is selected and where something would land.
  */
 export function Canvas({
-  editor,
-  canvas,
-  screen,
   width,
   height,
+  ...props
+}: { width: number; height: number } & React.ComponentProps<typeof CanvasLayer>) {
+  return (
+    <div
+      className={cn(
+        "relative mx-auto bg-white scheme-light",
+        props.screen === "phone" ? "email-phone" : "email-sheet"
+      )}
+      style={{ width, height }}
+    >
+      <iframe
+        {...props.canvas.frameProps}
+        title={editorCopy.canvas}
+        sandbox="allow-same-origin"
+        tabIndex={-1}
+        aria-hidden
+        className="block size-full rounded-[inherit]"
+      />
+      <CanvasLayer {...props} />
+    </div>
+  )
+}
+
+/** This far from the edge of a page, the lines around a part can be seen. In px. */
+const lineRoom = 4
+/** The same for a line with round ends */
+const endRoom = 10
+/** With less room than this beside the email, words stand on their line. In px. */
+const wordRoom = 130
+
+/**
+ * What lies over the email. The email can be drawn smaller than it is: then everything
+ * here is in px of the window, and only the words of the email get smaller with it.
+ */
+export function CanvasLayer({
+  editor,
+  canvas,
+  scale = 1,
+  page,
+  beside,
+  screen,
   drag,
   press,
   landing,
   onLanding,
   onPreBuilt,
+  pointedAt,
   layer,
   scroller,
 }: {
   editor: Editor
   canvas: CanvasHandle
+  /** How much smaller than in real the email is drawn */
+  scale?: number
+  /** What can be seen of a page that ends close to the email. In px of this layer. */
+  page?: Box
+  beside?: BesideProps
   screen: Screen
-  width: number
-  height: number
   drag?: Drag
   press: Press
   /** The next thing from the panel comes in front of this section. */
   landing?: number
   onLanding: (at: number) => void
   onPreBuilt: () => void
+  /** Somebody points at this part somewhere else. */
+  pointedAt?: Path
   /** The layer's place in the window is where the email starts. */
   layer: React.RefObject<HTMLDivElement | null>
   scroller: React.RefObject<HTMLDivElement | null>
 }) {
   const { email, selected, writing, root } = editor
-  const { boxes, frameProps, getPage, measureAgain } = canvas
-  const [pointed, setPointed] = useState<Path>()
+  const { getPage, measureAgain } = canvas
+  const boxes = useMemo(
+    () =>
+      scale === 1
+        ? canvas.boxes
+        : new Map([...canvas.boxes].map(([path, box]) => [path, scaleBox(box, scale)])),
+    [canvas.boxes, scale]
+  )
+  const seen = (box: Box) => at(page ? keepInside(box, page, lineRoom) : box)
+  const [pointedHere, setPointed] = useState<Path>()
+  const pointed = pointedHere ?? pointedAt
   const [clickedAt, setClickedAt] = useState<Point>()
   /** The plus is in front of this section. */
   const [plus, setPlus] = useState<number>()
@@ -145,146 +199,198 @@ export function Canvas({
     hideWords(page)
     measureAgain()
   }, [isWriting, getPage, measureAgain])
+  // Also where the email stays, and only this layer goes
+  useLayoutEffect(
+    () => () => {
+      const page = getPage()
+      if (page?.head) hideWords(page)
+    },
+    [getPage]
+  )
+
+  /** The ends of a line have to be seen, its height stays. */
+  const ends = (box: Box) => {
+    if (!page) return box
+    const { left, width } = keepInside(box, page, endRoom)
+    return { ...box, left, width }
+  }
+  const room = page ? (boxes.get("0")?.left ?? 0) - page.left : Infinity
+  const onLine = room + (beside?.free ?? 0) < wordRoom
+  const words = {
+    onLine,
+    beside: room < wordRoom && !onLine ? beside : undefined,
+    layer,
+    scroller,
+  }
 
   return (
     <div
-      className={cn(
-        "relative mx-auto bg-white scheme-light",
-        screen === "phone" ? "email-phone" : "email-sheet"
-      )}
-      style={{ width, height }}
+      ref={layer}
+      className="absolute inset-0 cursor-default touch-pan-y select-none"
+      onPointerMove={point}
+      onPointerLeave={() => {
+        setPointed(undefined)
+        if (!adding) setPlus(undefined)
+      }}
+      onPointerDown={(event) => {
+        if (!isHere(event)) return
+        const path = partUnder(email, boxes, pointIn(event), root)
+        press(event, path && dragged(email, path, root), () =>
+          path ? open(path, [event.clientX, event.clientY]) : editor.select()
+        )
+      }}
     >
-      <iframe
-        {...frameProps}
-        title={editorCopy.canvas}
-        sandbox="allow-same-origin"
-        tabIndex={-1}
-        aria-hidden
-        className="block size-full rounded-[inherit]"
-      />
-      <div
-        ref={layer}
-        className="absolute inset-0 cursor-default touch-pan-y select-none"
-        onPointerMove={point}
-        onPointerLeave={() => {
-          setPointed(undefined)
-          if (!adding) setPlus(undefined)
-        }}
-        onPointerDown={(event) => {
-          if (!isHere(event)) return
-          const path = partUnder(email, boxes, pointIn(event), root)
-          press(event, path && dragged(email, path, root), () =>
-            path ? open(path, [event.clientX, event.clientY]) : editor.select()
-          )
-        }}
-      >
-        {email.stripes.length ? (
-          <EmptyParts email={email} boxes={boxes} />
-        ) : (
-          <EmptyEmail
-            box={boxes.get("")}
-            over={!!drag?.place}
-            onPreBuilt={onPreBuilt}
-          />
-        )}
-        {pointedBox && (
-          <div
-            className="pointed-at pointer-events-none absolute"
-            style={at(pointedBox)}
-          />
-        )}
-        {part && box && (
-          <div
-            ref={mark}
-            className="picked pointer-events-none absolute scroll-my-16"
-            // Exactly around it. Only a button has an edge of its own to be seen.
-            style={at(
-              part.type === "button"
-                ? { ...box, top: box.top - 4, height: box.height + 8 }
-                : box
-            )}
-          />
-        )}
-        {!drag && <ColumnWidths editor={editor} boxes={boxes} />}
-        <OnlyOn
-          email={email}
-          boxes={boxes}
-          screen={screen}
-          written={writing ? selected : undefined}
+      {email.stripes.length ? (
+        <EmptyParts email={email} boxes={boxes} />
+      ) : (
+        <EmptyEmail
+          box={boxes.get("")}
+          scale={scale}
+          over={!!drag?.place}
+          onPreBuilt={onPreBuilt}
         />
-        {part && box && selected.length > root.length && (
-          <OnSelected
-            key={pathText(selected)}
-            part={part}
-            path={selected}
-            box={box}
-            editor={editor}
-            canvas={canvas}
-            clickedAt={clickedAt}
-            hidden={!!drag}
-            press={press}
-            layer={layer}
-            scroller={scroller}
-          />
-        )}
-        {plusBox && (
-          <Plus
-            below={plusBox}
-            open={adding}
-            onOpen={(open) => {
-              setAdding(open)
-              if (!open) setPlus(undefined)
-            }}
-            onReady={() => {
-              setAdding(false)
-              setPlus(undefined)
-              onLanding(plus!)
-            }}
-            onEmpty={(shares) => {
-              setAdding(false)
-              setPlus(undefined)
-              editor.put(newSection(newColumns(shares)), [plus!])
-            }}
-          />
-        )}
-        {landingBox && (
+      )}
+      {pointedBox && (
+        <div
+          className="pointed-at pointer-events-none absolute"
+          style={seen(pointedBox)}
+        />
+      )}
+      {part && box && (
+        <div
+          ref={mark}
+          className="picked pointer-events-none absolute scroll-my-16"
+          // Exactly around it. Only a button has an edge of its own to be seen.
+          style={seen(
+            part.type === "button"
+              ? { ...box, top: box.top - 4, height: box.height + 8 }
+              : box
+          )}
+        />
+      )}
+      {!drag && <ColumnWidths editor={editor} boxes={boxes} />}
+      <OnlyOn
+        email={email}
+        boxes={boxes}
+        screen={screen}
+        written={writing ? selected : undefined}
+      />
+      {part && box && selected.length > root.length && (
+        <OnSelected
+          key={pathText(selected)}
+          part={part}
+          path={selected}
+          box={box}
+          editor={editor}
+          canvas={canvas}
+          scale={scale}
+          beside={beside}
+          clickedAt={clickedAt}
+          hidden={!!drag}
+          press={press}
+          layer={layer}
+          scroller={scroller}
+        />
+      )}
+      {plusBox && (
+        <Plus
+          below={plusBox}
+          open={adding}
+          onOpen={(open) => {
+            setAdding(open)
+            if (!open) setPlus(undefined)
+          }}
+          onReady={() => {
+            setAdding(false)
+            setPlus(undefined)
+            onLanding(plus!)
+          }}
+          onEmpty={(shares) => {
+            setAdding(false)
+            setPlus(undefined)
+            editor.put(newSection(newColumns(shares)), [plus!])
+          }}
+        />
+      )}
+      {landingBox && (
+        <DropLine
+          box={ends({ ...landingBox, top: landingBox.top - 2, height: 4 })}
+          edge={landingBox.left}
+          {...words}
+          words={editorCopy.plus.lands}
+        />
+      )}
+      {drag?.place &&
+        (!drag.place.area ? (
           <DropLine
-            box={{ ...landingBox, top: landingBox.top - 2, height: 4 }}
-            edge={landingBox.left}
-            words={editorCopy.plus.lands}
+            box={ends(drag.place.mark)}
+            edge={boxes.get("0")?.left ?? 0}
+            {...words}
+            words={editorCopy.drop}
           />
-        )}
-        {drag?.place &&
-          (!drag.place.area ? (
-            <DropLine
-              box={drag.place.mark}
-              edge={boxes.get("0")?.left ?? 0}
-              words={editorCopy.drop}
+        ) : (
+          !!email.stripes.length && (
+            <div
+              className="picked pointer-events-none absolute z-30 rounded-[10px]"
+              style={at(drag.place.mark)}
             />
-          ) : (
-            !!email.stripes.length && (
-              <div
-                className="picked pointer-events-none absolute z-30 rounded-[10px]"
-                style={at(drag.place.mark)}
-              />
-            )
-          ))}
-      </div>
+          )
+        ))}
     </div>
   )
 }
 
 /** Its words stand outside the email, so that they never lie on others. */
-function DropLine({ box, edge, words }: { box: Box; edge: number; words: string }) {
+function DropLine({
+  box,
+  edge,
+  words,
+  onLine = false,
+  beside,
+  layer,
+  scroller,
+}: {
+  box: Box
+  edge: number
+  words: string
+  /** There is no room outside. */
+  onLine?: boolean
+  /** The room is not on the page. */
+  beside?: BesideProps
+  layer: React.RefObject<HTMLElement | null>
+  scroller: React.RefObject<HTMLElement | null>
+}) {
+  const view = useView(scroller, layer, box.width)
+  const middle = "drop-word absolute top-1/2 -translate-y-1/2"
   return (
-    <div className="drop-line pointer-events-none absolute z-30" style={at(box)}>
-      <span
-        className="drop-word absolute top-1/2 -translate-y-1/2"
-        style={{ right: box.width + box.left - edge + 14 }}
-      >
-        {words}
-      </span>
-    </div>
+    <>
+      <div className="drop-line pointer-events-none absolute z-30" style={at(box)}>
+        {onLine ? (
+          <span className={cn(middle, "left-1/2 -translate-x-1/2")}>{words}</span>
+        ) : (
+          !beside && (
+            <span
+              className={middle}
+              style={{ right: box.width + box.left - edge + 14 }}
+            >
+              {words}
+            </span>
+          )
+        )}
+      </div>
+      {beside && view && (
+        <Beside {...beside} view={view}>
+          <div className="absolute" style={at(box)}>
+            <span
+              className={middle}
+              style={{ right: box.width + box.left - edge + 14 }}
+            >
+              {words}
+            </span>
+          </div>
+        </Beside>
+      )}
+    </>
   )
 }
 
@@ -295,6 +401,8 @@ function OnSelected({
   box,
   editor,
   canvas,
+  scale,
+  beside,
   clickedAt,
   hidden,
   press,
@@ -306,6 +414,8 @@ function OnSelected({
   box: Box
   editor: Editor
   canvas: CanvasHandle
+  scale: number
+  beside?: BesideProps
   clickedAt?: Point
   hidden: boolean
   press: Press
@@ -314,7 +424,7 @@ function OnSelected({
 }) {
   const { email, root, writing } = editor
   const { getPage, measureAgain, words, height } = canvas
-  const view = useView(scroller, layer, height)
+  const view = useView(scroller, layer, height * scale)
   const text = pathText(path)
   const [written, setWritten] = useState(0)
   const wordsBox = words.get(text)
@@ -342,6 +452,7 @@ function OnSelected({
           block={part}
           emailStyle={email.style}
           box={wordsBox}
+          scale={scale}
           part={box}
           barPlace={textBar}
           startAt={clickedAt}
@@ -376,8 +487,9 @@ function OnSelected({
             textBar={textBar && { ...textBar, ...textBarSize }}
             covers={(place) => {
               const page = getPage()
-              return !!page?.body && hasWordsIn(page, place, text)
+              return !!page?.body && hasWordsIn(page, scaleBox(place, 1 / scale), text)
             }}
+            beside={beside}
           />
           {part.type !== "container" && (
             <Grip
@@ -433,10 +545,12 @@ function partUnder(email: Email, boxes: Boxes, [x, y]: Point, root: Path) {
 /** Nothing is there yet: what can be done now. */
 function EmptyEmail({
   box,
+  scale,
   over,
   onPreBuilt,
 }: {
   box?: Box
+  scale: number
   /** Something is held over it. */
   over: boolean
   onPreBuilt: () => void
@@ -448,11 +562,12 @@ function EmptyEmail({
     <div
       className="absolute bg-white"
       style={{
-        left: box.left - padding,
-        top: box.top - padding,
-        width: box.width + 2 * padding,
-        height: box.height + 2 * padding,
+        left: box.left - padding * scale,
+        top: box.top - padding * scale,
+        width: box.width / scale + 2 * padding,
+        height: box.height / scale + 2 * padding,
         padding,
+        ...(scale !== 1 && { scale, transformOrigin: "0 0" }),
       }}
     >
       <div

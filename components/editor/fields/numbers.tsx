@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react"
 
 import { Hint } from "@/components/app/hint"
-import { AddIcon, LinkSquareIcon, MinusIcon } from "@/components/icons/iconsax"
 import type { Space } from "@/lib/email/model"
 import { sides } from "@/lib/email/render"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
+import { AddIcon, LinkSquareIcon, MinusIcon } from "../signs"
 import { field, iconButton, input } from "./rows"
 
 type Limits = { min?: number; max?: number }
@@ -73,7 +73,7 @@ export function Stepper({
         onClick={(event) => {
           if (!event.detail) go(by)
         }}
-        className="grid size-8 cursor-pointer touch-none place-items-center rounded-[9px] bg-raised text-icon shadow-[0_1px_3px_var(--tile-shadow)] outline-offset-1 outline-ring hover:bg-(--raised-hover) focus-visible:outline-2 aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:opacity-40 aria-disabled:shadow-none [&_svg]:size-3.75"
+        className="set-cell grid size-8 cursor-pointer touch-none place-items-center rounded-[9px] bg-raised text-icon shadow-[0_1px_3px_var(--tile-shadow)] outline-offset-1 outline-ring hover:bg-(--raised-hover) focus-visible:outline-2 aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:opacity-40 aria-disabled:shadow-none [&_svg]:size-3.75"
       >
         <Icon />
       </button>
@@ -83,10 +83,10 @@ export function Stepper({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex h-9.5 items-center rounded-xl bg-well p-0.75"
+      className="set-stepper inline-flex h-9.5 items-center rounded-xl bg-well p-0.75"
     >
       {button(editorCopy.less, -step, MinusIcon)}
-      <label className="flex h-8 w-14.5 items-center justify-center gap-0.5 rounded-lg text-ink tabular-nums -outline-offset-1 outline-ring focus-within:outline-2">
+      <label className="set-cell set-number flex h-8 w-14.5 items-center justify-center gap-0.5 rounded-lg text-ink tabular-nums -outline-offset-1 outline-ring focus-within:outline-2">
         <NumberInput
           label={label}
           value={value}
@@ -173,7 +173,7 @@ export function Sides({
     onChange(next.every((each) => !each) ? undefined : next, side)
   const together = !apart && same
   return (
-    <div className="flex min-h-12 items-start justify-between gap-3 px-4.5 pb-3.25">
+    <div className="set-sides flex min-h-12 items-start justify-between gap-3 px-4.5 pb-3.25">
       {together ? (
         <Stepper
           label={label}
@@ -181,9 +181,12 @@ export function Sides({
           onChange={(next) => onChange(next || undefined, "all")}
         />
       ) : (
-        <div className="grid flex-1 grid-cols-4 gap-1.5">
+        <div className="set-four grid flex-1 grid-cols-4 gap-1.5">
           {names.map((name, at) => (
-            <label key={name} className="text-center text-xs/4 text-muted-foreground">
+            <label
+              key={name}
+              className="set-cell set-number text-center text-xs/4 text-muted-foreground"
+            >
               <span className={cn(field, "mb-1 h-9 px-1")}>
                 <NumberInput
                   label={`${label}: ${name}`}

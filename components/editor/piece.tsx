@@ -5,6 +5,11 @@ import { useFrameTurn } from "@/components/emails/useFrameTurn"
 import type { Email } from "@/lib/email/model"
 import { cn } from "@/lib/utils"
 
+/** In the panel, between its edges, in px */
+export const panelRoom = 324
+/** For each of two beside each other */
+export const halfOf = (room: number) => (room - 10) / 2
+
 /**
  * A small picture of a ready-made email or section, as high as it is or up to
  * `most` px. It is only drawn once it is in sight.

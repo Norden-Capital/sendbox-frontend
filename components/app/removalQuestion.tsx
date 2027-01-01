@@ -1,47 +1,13 @@
 "use client"
 
-import { AlertDialog } from "@base-ui/react/alert-dialog"
-
 import { TrashIcon } from "@/components/icons/iconsax"
 
 import { appCopy } from "./appCopy"
-import { DialogBox, dialogButton } from "./dialog"
+import { Question } from "./question"
 
-const words = appCopy.removal
-
-/** Asks before anything is removed, always in the same way. */
-export function RemovalQuestion({
-  open,
-  text,
-  busy,
-  onYes,
-  onCancel,
-}: {
-  open: boolean
-  /** What is removed, and what that means */
-  text: string
-  busy: boolean
-  onYes: () => void
-  onCancel: () => void
-}) {
-  return (
-    <AlertDialog.Root
-      open={open}
-      onOpenChange={(open) => {
-        if (!open && !busy) onCancel()
-      }}
-    >
-      <DialogBox title={words.title} text={text} cancel={words.cancel} busy={busy}>
-        <button
-          type="button"
-          aria-disabled={busy || undefined}
-          onClick={onYes}
-          className={dialogButton("destructive")}
-        >
-          <TrashIcon />
-          {busy ? words.removing : words.yes}
-        </button>
-      </DialogBox>
-    </AlertDialog.Root>
-  )
+/** Asks before anything is removed, always with the same words. */
+export function RemovalQuestion(
+  question: Omit<React.ComponentProps<typeof Question>, "words" | "Icon">
+) {
+  return <Question words={appCopy.removal} Icon={TrashIcon} {...question} />
 }

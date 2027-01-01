@@ -1,0 +1,781 @@
+/*
+ * The two panels of the new email builder, and the bars on its email, built like the
+ * boxes in its header: a dark edge, in it tiles with 2px between them, and only the outer
+ * corners of a group very round. What is chosen gets the outline. The colors are those of
+ * the header too: .button-box in playground.css.
+ *
+ * The parts are the ones of the old editor (components/editor). It never gets this look,
+ * as everything here is inside .side-sheet or .playground.
+ */
+
+.side-sheet,
+.small-bar:where(.playground *) {
+  --round: 13px;
+  --small: 5px;
+  --ring-inside: inset 0 0 0 2px var(--ink);
+  --icon: color-mix(in srgb, #555, #b4b4b4 var(--dark));
+  --muted-foreground: var(--icon);
+  --dialog: var(--button);
+
+  & .set-cell {
+    border-radius: var(--small);
+    background: var(--button);
+    box-shadow: none;
+    color: var(--ink);
+    outline-offset: -2px;
+    transition:
+      background-color 0.25s,
+      box-shadow 0.25s;
+    & > * {
+      transition: opacity 0.25s;
+    }
+  }
+  & :is(button, a).set-cell {
+    &:hover,
+    &[data-popup-open] {
+      background: var(--button-hover);
+    }
+    &:is([aria-pressed="true"], [aria-selected="true"], [data-on]) {
+      --icon: var(--ink);
+      background: var(--button-chosen);
+      box-shadow: var(--ring-inside);
+    }
+    &[aria-disabled="true"]:not([aria-pressed="true"]) {
+      background: var(--button);
+      opacity: 1;
+      & > * {
+        opacity: 0.4;
+      }
+    }
+  }
+}
+
+/* ---------- The panel ---------- */
+
+.side-sheet {
+  /* Of the group: a row at its start or at its end says something else. */
+  --top: var(--small);
+  --bottom: var(--small);
+  --edge: 6px;
+  /* As wide as what stands on the right of most rows */
+  --control: 142px;
+  border-radius: calc(var(--round) + var(--edge));
+  background: var(--button-edge);
+  padding: var(--edge) 0 0 var(--edge);
+  color: var(--muted-foreground);
+
+  /* The scrollbar lies in the edge. */
+  & .scroller-bar {
+    width: var(--edge);
+    padding-inline: 1px;
+  }
+  & .set-body {
+    padding: 0 var(--edge) var(--edge) 0;
+  }
+
+  /* Rows in groups. Each knows whether its group starts or ends with it. */
+  & .set-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border: 0;
+    & > * {
+      --top: var(--small);
+      --bottom: var(--small);
+      border: 0;
+    }
+    & > :first-child,
+    & > .set-end + * {
+      --top: var(--round);
+    }
+    & > :last-child,
+    & > :has(+ .set-end) {
+      --bottom: var(--round);
+    }
+  }
+  & .set-end {
+    display: block;
+    height: 4px;
+  }
+  & .set-stack,
+  & .set-tall:has(> .set-cells) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: none;
+    padding: 0;
+    & > :not(:first-child) {
+      --top: var(--small);
+    }
+    & > :not(:nth-last-child(1 of :not([hidden]))) {
+      --bottom: var(--small);
+    }
+  }
+
+  /* One tile over the whole width */
+  & :is(.set-fold, .set-way, .set-heading, .set-tall, .set-head, .set-choose) {
+    border-radius: var(--top) var(--top) var(--bottom) var(--bottom);
+  }
+
+  /* The name, and beside it what belongs to it */
+  & .set-row {
+    display: flex;
+    min-height: 36px;
+    align-items: stretch;
+    gap: 2px;
+    padding: 0;
+    & > .set-name {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      border-radius: var(--top) var(--small) var(--small) var(--bottom);
+      background: var(--button);
+      padding: 4px 8px 4px 12px;
+      font-size: 13px;
+      line-height: 18px;
+    }
+    & > :not(.set-name) {
+      flex: none;
+      min-width: var(--control);
+    }
+    & > .set-cell {
+      display: flex;
+      width: auto;
+      height: auto;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px 0 12px;
+      font-size: 13px;
+    }
+    & > .set-cell:last-child,
+    & > :last-child:not(.set-name) > .set-cell:last-child {
+      border-start-end-radius: var(--top);
+      border-end-end-radius: var(--bottom);
+    }
+    & > button.set-cell:not(.set-icon) {
+      justify-content: space-between;
+    }
+    & > button.set-cell:has(> [style]) {
+      justify-content: start;
+    }
+  }
+
+  /* Joined buttons: a choice, a number */
+  & .set-choice,
+  & .set-stepper {
+    display: flex;
+    min-height: 0;
+    height: auto;
+    gap: 2px;
+    border-radius: 0;
+    background: none;
+    padding: 0;
+    & > .set-cell {
+      width: auto;
+      min-width: 0;
+      height: auto;
+      min-height: 34px;
+      flex: 1;
+      font-size: 13px;
+    }
+  }
+  & .set-choice > .set-cell {
+    color: var(--muted-foreground);
+    &[aria-pressed="true"] {
+      color: var(--ink);
+    }
+    /* With words in it */
+    &:not([aria-label]) {
+      flex: 1 0 auto;
+      padding-inline: 8px;
+    }
+    & > svg {
+      flex: none;
+    }
+  }
+  & .set-stepper > button {
+    flex: 0 0 34px;
+  }
+  & .set-number:focus-within {
+    box-shadow: inset 0 0 0 2px var(--ring);
+    outline: none;
+  }
+  /* Numbers to choose from, below their row */
+  & .set-wide {
+    margin: 0;
+    & .set-cell {
+      padding-inline: 0;
+      &:first-child {
+        border-end-start-radius: var(--bottom);
+      }
+      &:last-child {
+        border-end-end-radius: var(--bottom);
+      }
+    }
+  }
+
+  /* The switch stands in a tile with its name. */
+  & .set-row:has(> .set-switch) {
+    align-items: center;
+    border-radius: var(--top) var(--top) var(--bottom) var(--bottom);
+    background: var(--button);
+    padding-right: 10px;
+    & > .set-name {
+      background: none;
+    }
+    & > .set-switch {
+      width: 44px;
+      min-width: 0;
+      height: 26px;
+      background: var(--button-edge);
+      box-shadow: none;
+      &::before {
+        top: 5px;
+        left: 5px;
+        background: var(--icon);
+      }
+      &[aria-checked="true"] {
+        background: var(--ink);
+        &::before {
+          background: var(--on-ink);
+        }
+      }
+    }
+  }
+
+  /* A name above, and below it something to write in: one tile, and all of it is the
+     field. */
+  & .set-tall {
+    gap: 3px;
+    background: var(--button);
+    padding: 8px 12px 9px;
+    transition: box-shadow 0.25s;
+    &:focus-within:has(> .set-field:focus-within) {
+      box-shadow: inset 0 0 0 2px var(--ring);
+    }
+    &:has(> .set-field [aria-invalid="true"]:not(:focus)) {
+      box-shadow: inset 0 0 0 2px var(--destructive);
+    }
+    & > .set-field {
+      background: none;
+      padding: 0;
+      box-shadow: none;
+      &:not(:has(textarea)) {
+        height: 24px;
+      }
+    }
+  }
+  & .set-head {
+    min-height: 18px;
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+  & .set-tall:has(> .set-cells) {
+    background: none;
+    padding: 0;
+    & > .set-head,
+    & > .set-note {
+      background: var(--button);
+      padding: 7px 12px;
+    }
+    & > .set-note {
+      border-radius: var(--small) var(--small) var(--bottom) var(--bottom);
+    }
+  }
+
+  /* A name that opens */
+  & .set-fold {
+    height: 40px;
+    padding-inline: 12px;
+    font-size: 13.5px;
+  }
+
+  /* ---------- Its parts, from above ---------- */
+
+  & .set-tabs {
+    gap: 2px;
+    border: 0;
+    /* What scrolls goes under there. */
+    margin-bottom: 8px;
+    padding: 0 var(--edge) 0 0;
+    & > .set-cell {
+      height: 52px;
+      gap: 4px;
+      color: var(--muted-foreground);
+      font-size: 12px;
+      &[aria-selected="true"] {
+        color: var(--ink);
+      }
+      &:first-child {
+        border-start-start-radius: var(--round);
+        border-end-start-radius: var(--round);
+      }
+      &:last-child {
+        border-start-end-radius: var(--round);
+        border-end-end-radius: var(--round);
+      }
+      & svg {
+        width: 20px;
+        height: 20px;
+      }
+    }
+  }
+
+  & .set-tip {
+    border-radius: var(--round);
+    background: var(--button);
+    padding: 9px 12px;
+    font-size: 12.5px;
+    line-height: 17px;
+    &:has(+ .set-rows) {
+      margin-bottom: 8px;
+    }
+    .set-rows + & {
+      margin-top: 8px;
+    }
+  }
+  & .set-nothing {
+    border-radius: var(--round);
+    background: var(--button);
+    padding: 44px 24px 48px;
+  }
+
+  /* Three beside each other. The last ones share their row, whatever is left. */
+  & .set-tiles {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+    padding: 0;
+    & > .set-cell {
+      grid-column: span 2;
+      height: 76px;
+      gap: 8px;
+      font-size: 12.5px;
+      &:nth-last-child(2):nth-child(3n + 1),
+      &:nth-last-child(1):nth-child(3n + 2) {
+        grid-column: span 3;
+      }
+      &:nth-last-child(1):nth-child(3n + 1) {
+        grid-column: span 6;
+      }
+      &:nth-child(3n + 1):nth-last-child(-n + 3) {
+        border-end-start-radius: var(--bottom);
+      }
+      &:last-child {
+        border-end-end-radius: var(--bottom);
+      }
+      & svg {
+        width: 21px;
+        height: 21px;
+      }
+    }
+  }
+
+  /* Pictures of what is ready. Each in a tile, 12px or 8px from its edge. */
+  & .set-pieces {
+    gap: 2px;
+    padding: 0;
+    & > .set-piece {
+      border-radius: var(--small);
+      background: var(--button);
+      padding: 8px 8px 7px;
+      color: var(--muted-foreground);
+      transition: background-color 0.25s;
+      &:hover {
+        background: var(--button-hover);
+        color: var(--ink);
+      }
+      &:last-child:nth-child(odd) {
+        grid-column: span 2;
+      }
+      &:nth-child(odd):nth-last-child(-n + 2) {
+        border-end-start-radius: var(--bottom);
+      }
+      &:last-child {
+        border-end-end-radius: var(--bottom);
+      }
+    }
+    &.set-flat > .set-piece {
+      padding-inline: 12px;
+      grid-column: span 1;
+      &:not(:last-child) {
+        border-end-start-radius: var(--small);
+      }
+    }
+    &.set-alone {
+      --bottom: var(--round);
+      & > :first-child {
+        border-start-start-radius: var(--round);
+      }
+      & > :nth-child(2),
+      & > :only-child {
+        border-start-end-radius: var(--round);
+      }
+    }
+  }
+  & .set-more {
+    padding: 0;
+    & > .set-cell {
+      width: 100%;
+      border-radius: var(--small) var(--small) var(--bottom) var(--bottom);
+    }
+  }
+  & .set-search {
+    background: var(--button-edge);
+    padding: 0 0 8px;
+    & > .set-field {
+      border-radius: var(--round);
+      background: var(--button);
+      box-shadow: none;
+      &:focus-within {
+        box-shadow: inset 0 0 0 2px var(--ring);
+      }
+    }
+  }
+
+  /* What is selected, and what can be done with it */
+  & .set-way {
+    height: 32px;
+    padding-inline: 12px;
+    font-size: 12.5px;
+  }
+  & .set-heading {
+    height: 42px;
+    padding-inline: 12px;
+    font-size: 15.5px;
+  }
+  & .set-title {
+    height: 42px;
+    & > .set-name {
+      color: var(--ink);
+      font-size: 15.5px;
+      line-height: 22px;
+    }
+    & > .set-icon {
+      width: 38px;
+      min-width: 0;
+      justify-content: center;
+      padding: 0;
+    }
+  }
+
+  /* Small drawings on the color that they stand on, with the tile around them */
+  & .set-looks,
+  & .set-shapes {
+    gap: 2px;
+    & > .set-cell:last-child {
+      border-end-end-radius: var(--bottom);
+    }
+    &:not(.grid-cols-4) > .set-cell:nth-last-child(3),
+    &.grid-cols-4 > .set-cell:nth-last-child(4) {
+      border-end-start-radius: var(--bottom);
+    }
+  }
+  & .set-looks > .set-cell {
+    --tile: inset 0 0 0 5px var(--button);
+    height: 50px;
+    background-clip: content-box !important;
+    padding: 5px;
+    box-shadow: var(--tile);
+    &:hover {
+      --tile: inset 0 0 0 5px var(--button-hover);
+    }
+    &[aria-pressed="true"] {
+      --tile: inset 0 0 0 5px var(--button-chosen);
+      box-shadow: var(--ring-inside), var(--tile);
+    }
+  }
+  & .set-shapes > .set-cell {
+    height: 40px;
+    padding: 9px 11px;
+    & > span {
+      border-radius: 3px;
+      background: var(--icon);
+    }
+  }
+
+  /* A list whose order can change. With the 2px below it, one is as high as in
+     fields/items.tsx. */
+  & .set-items {
+    gap: 2px;
+  }
+  & .set-item {
+    height: 50px;
+    align-items: stretch;
+    gap: 2px;
+    border-radius: 0;
+    background: none;
+    padding: 0;
+    & > .set-cell {
+      height: auto;
+    }
+    & > .set-handle {
+      width: 30px;
+    }
+    & > .set-icon {
+      width: 38px;
+    }
+    & > .set-lines {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-inline: 8px;
+    }
+    /* The sign lies on the tile with the name. */
+    & > .set-sign {
+      z-index: 1;
+      align-self: center;
+      margin: 0 -32px 0 12px;
+      color: var(--ink);
+      & + .set-lines {
+        padding-left: 36px;
+      }
+    }
+    &:last-child {
+      & > :first-child {
+        border-end-start-radius: var(--bottom);
+      }
+      & > :last-child {
+        border-end-end-radius: var(--bottom);
+      }
+    }
+  }
+  & .set-items > button.set-cell {
+    height: 38px;
+    border-radius: var(--small) var(--small) var(--bottom) var(--bottom);
+  }
+
+  & .set-picture {
+    align-items: stretch;
+    gap: 2px;
+    border-radius: 0;
+    background: none;
+    padding: 0;
+    & > img {
+      box-sizing: content-box;
+      width: 72px;
+      height: 54px;
+      border: 8px solid var(--button);
+      border-radius: var(--small) 0 0 var(--bottom);
+      background: var(--button);
+    }
+    & > [role="status"] {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-radius: 0 var(--small) var(--small) 0;
+      background: var(--button);
+      /* One tile with the picture */
+      margin-left: -2px;
+      padding-left: 4px;
+    }
+    & > .set-buttons {
+      gap: 2px;
+      & > .set-icon {
+        width: 38px;
+        height: auto;
+      }
+      & > .set-icon:last-child {
+        border-end-end-radius: var(--bottom);
+      }
+    }
+  }
+  & .set-choose {
+    height: 64px;
+    border: 0;
+  }
+
+  /* The space around a part: one number, or one for each side */
+  & .set-sides {
+    min-height: 0;
+    align-items: stretch;
+    gap: 2px;
+    padding: 0;
+    & > :first-child {
+      flex: 1;
+      gap: 2px;
+    }
+    & > :first-child > .set-cell {
+      height: auto;
+      min-height: 36px;
+      &:first-child {
+        border-end-start-radius: var(--bottom);
+      }
+    }
+    & > .set-stepper > button {
+      flex: 0 0 38px;
+    }
+    & > .set-icon {
+      width: 38px;
+      height: auto;
+      margin: 0;
+      border-end-end-radius: var(--bottom);
+    }
+    & .set-four > .set-cell {
+      padding: 7px 4px 6px;
+      color: var(--muted-foreground);
+      & > .set-field {
+        height: 20px;
+        margin: 0;
+        background: none;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+  }
+}
+
+/* ---------- On the email ---------- */
+
+/* On every color, so with a fine light line around the dark edge */
+.playground .small-bar {
+  gap: 2px;
+  border-radius: calc(var(--round) + 3px);
+  background: var(--button-edge);
+  padding: 3px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.35),
+    0 2px 5px rgb(0 0 0 / 0.14),
+    0 8px 22px rgb(0 0 0 / 0.22);
+  & > .set-cell {
+    display: grid;
+    width: 34px;
+    height: 32px;
+    place-items: center;
+    &:first-child {
+      border-start-start-radius: var(--round);
+      border-end-start-radius: var(--round);
+    }
+    &:last-child {
+      border-start-end-radius: var(--round);
+      border-end-end-radius: var(--round);
+    }
+  }
+  & > .set-bar-name {
+    width: auto;
+    padding-inline: 13px 12px;
+    font-size: 13px;
+  }
+  /* This bar is always as wide as in textBar.tsx. */
+  & > .set-line {
+    display: none;
+  }
+  &:has(> .set-line) {
+    width: 177px;
+    & > .set-cell {
+      width: auto;
+      flex: 1;
+    }
+  }
+}
+.playground .set-grip {
+  border: 3px solid var(--button-edge);
+  background: var(--button);
+  color: color-mix(in srgb, #555, #b4b4b4 var(--dark));
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.35),
+    0 2px 5px rgb(0 0 0 / 0.14),
+    0 6px 16px rgb(0 0 0 / 0.22);
+  &:hover {
+    background: var(--button-hover);
+  }
+  & svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* ---------- The structure ---------- */
+
+.structure-heading {
+  flex: none;
+  height: 36px;
+  margin: 0 var(--edge) 8px 0;
+  border-radius: var(--round);
+  background: var(--button);
+  padding: 0 12px;
+  font-size: 13px;
+  line-height: 36px;
+}
+/* As high as in useStructure.ts, with the 2px below it. */
+.tree-line {
+  --icon: color-mix(in srgb, #555, #b4b4b4 var(--dark));
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+  border-radius: var(--small);
+  background: var(--button);
+  padding-right: 8px;
+  padding-left: 10px;
+  color: color-mix(in srgb, var(--ink), var(--muted-foreground) 30%);
+  cursor: default;
+  font-size: 13px;
+  line-height: 20px;
+  touch-action: pan-y;
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+  user-select: none;
+  &[data-level="2"] {
+    margin-left: 20px;
+  }
+  &[data-level="3"] {
+    margin-left: 40px;
+  }
+  &:first-child {
+    border-start-start-radius: var(--round);
+    border-start-end-radius: var(--round);
+  }
+  &:nth-last-child(1 of .tree-line) {
+    border-end-start-radius: var(--round);
+    border-end-end-radius: var(--round);
+  }
+  &:hover {
+    background: var(--button-hover);
+  }
+  &[data-mark="around"] {
+    background: var(--button-chosen);
+  }
+  &[data-mark="own"] {
+    --icon: var(--ink);
+    background: var(--button-chosen);
+    box-shadow: var(--ring-inside);
+    color: var(--ink);
+  }
+  &[data-pale] > * {
+    opacity: 0.45;
+  }
+  &[data-held] {
+    opacity: 0.4;
+  }
+  & .set-cell {
+    width: 26px;
+    height: 26px;
+    background: none;
+    &:hover {
+      background: var(--button-hover);
+    }
+  }
+}
+/* Blue as on the email: what is chosen already has the other outline. */
+.tree:focus-visible [data-active] {
+  outline: 2px solid color-mix(in srgb, var(--pick), #7ea6ff var(--dark));
+  outline-offset: -2px;
+}
+/* Where a part lands: a line, or all of a line that takes it in */
+.tree-place {
+  position: absolute;
+  z-index: 1;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--pick), #4f83ff var(--dark));
+  box-shadow: 0 0 0 1.5px var(--button-edge);
+  list-style: none;
+  pointer-events: none;
+}
+.tree-place-into {
+  border-radius: var(--small);
+  background: color-mix(in srgb, var(--pick), transparent 80%);
+  box-shadow: inset 0 0 0 2px var(--pick);
+}
