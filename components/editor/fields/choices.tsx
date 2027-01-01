@@ -5,11 +5,11 @@ import { Select } from "@base-ui/react/select"
 import { useFrame } from "@/components/app/frameContext"
 import { Hint } from "@/components/app/hint"
 import type { Icon } from "@/components/icons/iconsax"
+import { MobileIcon, MonitorIcon, TickCircleIcon } from "@/components/icons/iconsaxLinear"
 import type { Block } from "@/lib/email/model"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
-import { MobileIcon, MonitorIcon, TickCircleIcon } from "../signs"
 import { field, Row, Wedge } from "./rows"
 
 export type Option<Value> = { value: Value; name: string; Icon?: Icon }

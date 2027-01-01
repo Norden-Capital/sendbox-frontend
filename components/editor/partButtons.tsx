@@ -1,4 +1,5 @@
 import { Hint } from "@/components/app/hint"
+import { CopyIcon, Maximize2Icon, TrashIcon } from "@/components/icons/iconsaxLinear"
 import { sectionOf } from "@/lib/editor/change"
 import { levels, type Path } from "@/lib/editor/parts"
 import { cn } from "@/lib/utils"
@@ -6,7 +7,6 @@ import { cn } from "@/lib/utils"
 import { editorCopy as copy } from "./editorCopy"
 import { iconButton } from "./fields/rows"
 import { KeepButton } from "./keepButton"
-import { CopyIcon, Maximize2Icon, TrashIcon } from "./signs"
 import type { Editor } from "./useEditor"
 
 /** What can be done with a part: in the panel, and in the bar on the email. */

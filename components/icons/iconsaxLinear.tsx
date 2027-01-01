@@ -1,6 +1,6 @@
 /**
- * Iconsax, Linear style, free set: the same signs as in iconsax.tsx, only as lines. Kept
- * inside the code for the same reason. Their lines are as strong as those of the
+ * Iconsax, Linear style, free set, for the email builder. Kept inside the code for the
+ * same reason as iconsax.tsx. Their lines are as strong as those of the
  * builder's own icons, 2px at 20px: components/builder/switchIcons.tsx.
  */
 

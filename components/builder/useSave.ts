@@ -6,7 +6,8 @@ import { problemSolved, sayProblem } from "@/components/app/messages"
 import { problemText } from "@/components/app/problems"
 import { editorCopy } from "@/components/editor/editorCopy"
 import { addOpenWork } from "@/components/editor/openWork"
-import { folderInAddress } from "@/components/emails/emailsPages"
+import { savedEmail } from "@/components/emails/emailsPages"
+import { changeAddress } from "@/components/emails/wayBack"
 import { designCalls, type Saved, type Work } from "@/lib/designs"
 import { keepDraft } from "@/lib/editor/drafts"
 import {
@@ -18,8 +19,8 @@ import {
 } from "@/lib/editor/saving"
 import { useLatest } from "@/lib/useLatest"
 
-import { builderPage } from "./builderPages"
-import { draftsOf, type Opened } from "./openEmail"
+import { builderCopy } from "./builderCopy"
+import type { Opened } from "./openEmail"
 
 type State = {
   state: SaveState
@@ -32,6 +33,8 @@ type State = {
 /** What the button says. `saved`: nothing is left to save. */
 export type SaveStep = "save" | "saving" | "saved" | "failed"
 
+const calls = designCalls(api)
+
 const stateOf = (opened?: Opened): State => ({
   state: opened && !opened.saved ? "new" : "saved",
   saved: opened?.saved,
@@ -42,29 +45,30 @@ const isSame = (work: Work, other?: Work) =>
   work.email === other?.email && work.name === other.name
 
 /**
- * Saves the work when somebody asks for it. The old editor saves by itself, with the
- * same code: lib/editor/saving.ts. Until there is any, nothing is left to save.
+ * Saves the work when somebody asks for it, and keeps it in this browser until then.
+ * Until there is any, nothing is left to save.
  */
 export function useSave(opened: Opened | undefined, work: Work | undefined) {
   const { id: person } = useFrame().me
   const saving = useRef<Saving>(undefined)
   const asked = useRef<Work>(undefined)
-  const [now, setNow] = useState(() => stateOf(opened))
+  const [start, setStart] = useState(() => stateOf(opened))
+  const [now, setNow] = useState(start)
   const [from, setFrom] = useState(opened)
   if (from !== opened) {
     setFrom(opened)
-    setNow(stateOf(opened))
+    const next = stateOf(opened)
+    setStart(next)
+    setNow(next)
   }
 
   /** The one value that everything follows */
   const unsaved = !!work && !isSame(work, now.there)
+  const isTouched = !!work && !isSame(work, opened?.work)
   /** Something that somebody would miss. A new email that nobody touched isn't. */
   const wouldBeLost =
     unsaved &&
-    (!!opened?.draft ||
-      !isSame(work, opened?.work) ||
-      now.state === "saving" ||
-      now.state === "failed")
+    (!!opened?.draft || isTouched || now.state === "saving" || now.state === "failed")
   const step: SaveStep =
     now.state === "saving"
       ? "saving"
@@ -85,18 +89,31 @@ export function useSave(opened: Opened | undefined, work: Work | undefined) {
 
   useEffect(() => {
     if (!opened) return
-    const { work: start, saved, draft: left } = opened
-    const folderId = (saved ? undefined : folderInAddress()) ?? opened.folderId
-    const own = keepDraft(draftsOf(person), { key: left?.key, folderId })
+    const { work: first, saved, draft: left, module, folderId } = opened
+    const own = keepDraft(person, {
+      key: left?.key,
+      at: left?.at,
+      module,
+      folderId,
+    })
     draft.current = own
     sent.current = left?.unsaved.sent
     saving.current = startSaving({
-      byHand: true,
-      start: saved && !left ? start : undefined,
+      start: saved && !left ? first : undefined,
       saved,
       sent: sent.current,
       folderId,
-      calls: designCalls(api),
+      calls: {
+        ...calls,
+        async create(...what) {
+          const made = await calls.create(...what)
+          // The server has put it at the top.
+          if (made.ok && folderId && !made.data.folderId) {
+            sayProblem(builderCopy.folderGone)
+          }
+          return made
+        },
+      },
       keep(unsaved) {
         sent.current = unsaved?.sent
         own.keep(unsaved)
@@ -117,10 +134,8 @@ export function useSave(opened: Opened | undefined, work: Work | undefined) {
     window.addEventListener("pagehide", hide)
     return () => {
       window.removeEventListener("pagehide", hide)
-      void Promise.resolve(running.current).then(() => {
-        settle.current?.()
-        own.close()
-      })
+      own.close(running.current)
+      void Promise.resolve(running.current).then(() => settle.current?.())
     }
   }, [opened, person])
 
@@ -135,26 +150,28 @@ export function useSave(opened: Opened | undefined, work: Work | undefined) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [work?.name, work?.email, wouldBeLost, now, opened])
 
-  const ask = useCallback((next: Work, how: (it: Saving) => void) => {
-    const it = saving.current
-    if (!it) return
-    asked.current = next
-    if (!settle.current) {
-      const remove = addOpenWork(() => running.current)
-      settle.current = () => {
-        remove()
-        settle.current = undefined
+  const ask = useCallback(
+    (next: Work, how: (it: Saving) => Promise<void> | undefined) => {
+      const it = saving.current
+      if (!it) return
+      asked.current = next
+      if (!settle.current) {
+        const remove = addOpenWork(() => running.current)
+        settle.current = () => {
+          remove()
+          settle.current = undefined
+        }
       }
-    }
-    how(it)
-    running.current = it.now()
-  }, [])
+      running.current = how(it)
+    },
+    []
+  )
 
   const save = useLatest(() => {
     if (!work) return
-    if (step === "save" || step === "failed") ask(work, (it) => it.change(work))
+    if (step === "save" || step === "failed") ask(work, (it) => it.save(work))
   })
-  const saveAsNew = (next: Work) => ask(next, (it) => void it.saveAsNew(next))
+  const saveAsNew = (next: Work) => ask(next, (it) => it.saveAsNew(next))
   const drop = () => {
     saving.current?.drop()
     settle.current?.()
@@ -178,9 +195,7 @@ export function useSave(opened: Opened | undefined, work: Work | undefined) {
 
   const id = now.saved?.id
   useEffect(() => {
-    if (id && location.pathname !== builderPage(id)) {
-      history.replaceState(null, "", builderPage(id))
-    }
+    if (id && location.pathname !== savedEmail(id)) changeAddress(savedEmail(id))
   }, [id])
 
   // Signed out: it is kept here, and they come back to it.
@@ -193,5 +208,18 @@ export function useSave(opened: Opened | undefined, work: Work | undefined) {
     return () => window.removeEventListener("beforeunload", close)
   }, [warns])
 
-  return { step, isSaved: !!id, unsaved, wouldBeLost, problem, save, saveAsNew, drop }
+  return {
+    step,
+    unsaved,
+    isTouched,
+    /** Saving it has begun, and maybe ended. */
+    isAsked: now !== start,
+    wouldBeLost,
+    problem,
+    save,
+    saveAsNew,
+    drop,
+    /** For good. Gives back how to have it again. */
+    throwAway: () => draft.current!.throwAway(),
+  }
 }

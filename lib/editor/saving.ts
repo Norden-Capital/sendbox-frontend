@@ -2,8 +2,8 @@ import type { ApiError } from "../apiResult"
 import { type DesignCalls, same, type Saved, type Work } from "../designs"
 
 /**
- * Saves by itself while somebody works, one call at a time. Until the server has
- * the work, it is also kept somewhere else, so that nothing is ever lost.
+ * Saves when somebody asks for it, one call at a time. Until the server has the work, it
+ * is also kept somewhere else, so that nothing is ever lost.
  */
 
 /** `new` has nothing to save yet. */
@@ -27,16 +27,12 @@ type Sent = Work & {
   id?: string
 }
 
-const afterMs = 1_500
-const againMs = [5_000, 10_000, 20_000, 40_000, 60_000]
-
 export function startSaving({
   start,
   saved,
   sent,
   folderId,
   calls,
-  byHand = false,
   keep,
   tell,
 }: {
@@ -47,8 +43,6 @@ export function startSaving({
   /** Where a new one goes, and also what is saved as a new one */
   folderId?: string | null
   calls: DesignCalls
-  /** Only when somebody asks for it: `change` and then `now`. Nothing by itself. */
-  byHand?: boolean
   /** Nothing when the server has it all. */
   keep: (unsaved: Unsaved | undefined) => void
   tell: (state: SaveState, more: { saved?: Saved; problem?: SaveProblem }) => void
@@ -56,30 +50,18 @@ export function startSaving({
   let last = start
   let wanted: Work | undefined
   let running: Promise<void> | undefined
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let tries = 0
   let problem: SaveProblem | undefined
-  let leaving = false
 
   const isLast = ({ name, email }: Work) => name === last?.name && email === last.email
   const say = (state: SaveState) => tell(state, { saved, problem })
   const keepWanted = () => keep(wanted && { ...wanted, saved, sent })
 
-  function later(ms: number) {
-    clearTimeout(timer)
-    if (!byHand) timer = setTimeout(now, ms)
-  }
-
   function now() {
-    clearTimeout(timer)
     if (!wanted || problem?.needs) return running
     running ??= send().finally(() => {
       running = undefined
-      // Written meanwhile. Whoever leaves or has asked for it doesn't wait any more.
-      if (wanted && !problem) {
-        if (leaving || byHand) return now()
-        later(afterMs)
-      }
+      // Asked for meanwhile
+      if (wanted && !problem) return now()
     })
     return running
   }
@@ -115,7 +97,6 @@ export function startSaving({
   }
 
   function finish() {
-    tries = 0
     problem = undefined
     keepWanted()
     say(wanted ? "saving" : "saved")
@@ -129,37 +110,18 @@ export function startSaving({
     }
     keepWanted()
     say("failed")
-    // The others say no each time: wrong content, or nobody signed in.
-    const canHelp = !error.status || error.status >= 500 || error.status === 429
-    if (canHelp && !leaving) {
-      const wait = againMs[Math.min(tries++, againMs.length - 1)]
-      later(Math.max(wait, (error.retryAfter ?? 0) * 1_000))
-    }
   }
 
   return {
-    /** After every change. */
-    change(work: Work) {
+    save(work: Work) {
       wanted = work
-      if (isLast(work) && !running && !sent) wanted = undefined
+      const isThere = isLast(work) && !running && !sent
+      if (isThere) wanted = undefined
       keepWanted()
-      if (!wanted) {
-        clearTimeout(timer)
-        if (!problem?.needs) problem = undefined
-        return say(problem ? "failed" : saved ? "saved" : "new")
-      }
-      if (!problem) say("saving")
-      if (!problem?.needs) later(afterMs)
-    },
-    /** Without waiting, for example with Ctrl+S. */
-    now,
-    /** Once more, and then never again. */
-    leave() {
-      leaving = true
+      if (!problem?.needs) problem = undefined
+      if (isThere) say(problem ? "failed" : saved ? "saved" : "new")
       return now()
     },
-    /** Still has something the server doesn't. */
-    isUnsaved: () => !!wanted,
     /** Next to what somebody else has changed or deleted. */
     saveAsNew(work: Work) {
       saved = sent = problem = undefined
@@ -168,7 +130,6 @@ export function startSaving({
     },
     /** What is unsaved is not wanted any more. */
     drop() {
-      clearTimeout(timer)
       wanted = undefined
       keep(undefined)
     },

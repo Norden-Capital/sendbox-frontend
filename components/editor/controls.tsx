@@ -2,6 +2,14 @@
 
 import { useState } from "react"
 
+import {
+  AlignHorizontallyIcon,
+  AlignTopIcon,
+  MouseSquareIcon,
+  TextalignCenterIcon,
+  TextalignLeftIcon,
+  TextalignRightIcon,
+} from "@/components/icons/iconsaxLinear"
 import { changePart, chooseColumns, rowOf, sectionOf } from "@/lib/editor/change"
 import { groundAt } from "@/lib/editor/colors"
 import { kindLook } from "@/lib/editor/likeTheRest"
@@ -67,14 +75,6 @@ import { getPicture, PictureField } from "./fields/pictureField"
 import { Fold, GroupEnd, Row, TallRow, Wedge } from "./fields/rows"
 import { LinesField, LinkField, WordsField } from "./fields/words"
 import { PartButtons } from "./partButtons"
-import {
-  AlignHorizontallyIcon,
-  AlignTopIcon,
-  MouseSquareIcon,
-  TextalignCenterIcon,
-  TextalignLeftIcon,
-  TextalignRightIcon,
-} from "./signs"
 import type { Editor } from "./useEditor"
 
 const { did, controls: copy } = editorCopy

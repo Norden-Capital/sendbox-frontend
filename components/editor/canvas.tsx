@@ -47,36 +47,6 @@ const at = ({ left, top, width, height }: Box) => ({ left, top, width, height })
 
 type Point = readonly [x: number, y: number]
 
-/**
- * The email, and over it a layer that takes the mouse and shows what is pointed
- * at, what is selected and where something would land.
- */
-export function Canvas({
-  width,
-  height,
-  ...props
-}: { width: number; height: number } & React.ComponentProps<typeof CanvasLayer>) {
-  return (
-    <div
-      className={cn(
-        "relative mx-auto bg-white scheme-light",
-        props.screen === "phone" ? "email-phone" : "email-sheet"
-      )}
-      style={{ width, height }}
-    >
-      <iframe
-        {...props.canvas.frameProps}
-        title={editorCopy.canvas}
-        sandbox="allow-same-origin"
-        tabIndex={-1}
-        aria-hidden
-        className="block size-full rounded-[inherit]"
-      />
-      <CanvasLayer {...props} />
-    </div>
-  )
-}
-
 /** This far from the edge of a page, the lines around a part can be seen. In px. */
 const lineRoom = 4
 /** The same for a line with round ends */

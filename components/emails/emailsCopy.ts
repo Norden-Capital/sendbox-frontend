@@ -70,8 +70,4 @@ export const emailsCopy = {
     quote: "Quote",
     footer: "Footer",
   } satisfies Record<ReadyMadeCategory, string>,
-
-  editor: "New email",
-  /** Until its own name is there */
-  oneEmail: "Email",
 }

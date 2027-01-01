@@ -38,7 +38,7 @@ export function useParts(
     /** Whether something else lies over the email at a point in the window */
     isCovered?: (at: readonly [number, number]) => boolean
     /** How wide the pictures in the panel can be, in px */
-    room?: number
+    room: number
   }
 ) {
   const [tab, setTab] = useState<PanelTab>("elements")

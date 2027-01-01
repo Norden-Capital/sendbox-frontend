@@ -33,8 +33,8 @@ export function HtmlSheet({ work, open }: { work: Work; open: boolean }) {
 
 /** To read and to copy. Only in the browser. */
 function Code({ work: { name, email } }: { work: Work }) {
-  const html = useMemo(
-    () => exportEmail(email, name, location.origin).html,
+  const { html, hasLocalPictures } = useMemo(
+    () => exportEmail(email, name, location.origin),
     [email, name]
   )
   const code = useRef<HTMLElement>(null)
@@ -68,7 +68,7 @@ function Code({ work: { name, email } }: { work: Work }) {
           </code>
         </pre>
       </Scroller>
-      <CopyHtml html={html} />
+      <CopyHtml html={html} hasLocalPictures={hasLocalPictures} />
     </>
   )
 }

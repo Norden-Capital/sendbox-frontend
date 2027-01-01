@@ -8,28 +8,6 @@ const same = <Kind extends object>(one: Kind | undefined, other: Kind) =>
   !!one &&
   Object.entries(other).every(([name, value]) => one[name as keyof Kind] === value)
 
-/** How large an element is inside, and how wide its scrollbar beside that. In px. */
-export function useSize(element: Element) {
-  const [size, setSize] = useState<{
-    width: number
-    height: number
-    scrollbar: number
-  }>()
-  useLayoutEffect(() => {
-    const read = () => {
-      const { clientWidth: width, clientHeight: height, offsetWidth } = element.current!
-      const next = { width, height, scrollbar: offsetWidth - width }
-      // A page that is only kept in memory has no size.
-      if (width) setSize((old) => (same(old, next) ? old : next))
-    }
-    read()
-    const observer = new ResizeObserver(read)
-    observer.observe(element.current!)
-    return () => observer.disconnect()
-  }, [element])
-  return size
-}
-
 /** This much of what is in sight stays free at its edges. */
 export const viewEdge = 6
 

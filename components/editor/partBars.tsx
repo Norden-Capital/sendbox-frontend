@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react"
 
 import { Hint } from "@/components/app/hint"
+import { MenuIcon } from "@/components/icons/iconsaxLinear"
 import { placeNameBar } from "@/lib/editor/barPlaces"
 import type { Box } from "@/lib/editor/dropPlaces"
 import { type Part, type Path } from "@/lib/editor/parts"
@@ -11,7 +12,6 @@ import { cn } from "@/lib/utils"
 import { Beside, type BesideProps } from "./beside"
 import { editorCopy } from "./editorCopy"
 import { PartButtons } from "./partButtons"
-import { MenuIcon } from "./signs"
 import type { Editor } from "./useEditor"
 import { viewEdge } from "./useView"
 

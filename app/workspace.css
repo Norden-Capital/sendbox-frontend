@@ -341,18 +341,3 @@
   white-space: nowrap;
   box-shadow: 0 0 0 2px #fff;
 }
-
-/* The email itself, on a computer and on a phone */
-@utility email-sheet {
-  border-radius: 20px;
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 22px 50px -24px rgb(0 0 0 / 0.5);
-}
-@utility email-phone {
-  border-radius: 34px;
-  box-shadow:
-    0 0 0 10px #0c0c0d,
-    0 0 0 11.5px color-mix(in srgb, #3a3838, #6b6969 var(--dark)),
-    0 26px 50px -18px rgb(0 0 0 / 0.55);
-}

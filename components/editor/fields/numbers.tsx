@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react"
 
 import { Hint } from "@/components/app/hint"
+import { AddIcon, LinkSquareIcon, MinusIcon } from "@/components/icons/iconsaxLinear"
 import type { Space } from "@/lib/email/model"
 import { sides } from "@/lib/email/render"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
-import { AddIcon, LinkSquareIcon, MinusIcon } from "../signs"
 import { field, iconButton, input } from "./rows"
 
 type Limits = { min?: number; max?: number }

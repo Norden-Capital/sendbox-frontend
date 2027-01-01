@@ -2,7 +2,7 @@ import { inTime } from "@/lib/words"
 
 import type { SaveStep } from "./useSave"
 
-/** The words of the new email builder. Those about saving: also in editorCopy.ts. */
+/** The words of the email builder. Those about saving: also in editorCopy.ts. */
 export const builderCopy = {
   title: "Email builder",
   kinds: {
@@ -24,6 +24,20 @@ export const builderCopy = {
     again: "Try again",
     andClose: "Save and close",
     asFile: "Save to a file",
+  },
+  folderGone:
+    "The folder of this email isn't there any more. It is saved, but in no folder.",
+  /** What was left behind without saving */
+  left: {
+    whole: "This email isn't saved yet.",
+    changes: "Your last changes aren't saved yet.",
+    other: (at: string) => `Another version, from ${at}, isn't saved either.`,
+    older: (at: string) => `You have changes that aren't saved, from ${at}.`,
+    show: "Show them",
+    showOther: "Show the other",
+    throwAway: "Throw away",
+    gone: "Thrown away.",
+    undo: "Undo",
   },
   html: "HTML",
   hide: "Hide",

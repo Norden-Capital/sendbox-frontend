@@ -4,6 +4,19 @@ import { memo } from "react"
 
 import { emailsCopy } from "@/components/emails/emailsCopy"
 import type { Icon } from "@/components/icons/iconsax"
+import {
+  CodeCircleIcon,
+  GalleryIcon,
+  MinusIcon,
+  MouseSquareIcon,
+  ParagraphspacingIcon,
+  RowHorizontalIcon,
+  ShareIcon,
+  SmallcapsIcon,
+  TextalignJustifycenterIcon,
+  TextIcon,
+  VideoSquareIcon,
+} from "@/components/icons/iconsaxLinear"
 import type { Movable } from "@/lib/editor/change"
 import { type NewBlock, newBlock, newColumns, newSection } from "@/lib/editor/newParts"
 import type { Email } from "@/lib/email/model"
@@ -17,20 +30,7 @@ import { cn } from "@/lib/utils"
 import { editorCopy } from "./editorCopy"
 import { Fold, GroupEnd } from "./fields/rows"
 import { KeptGroup } from "./keptGroup"
-import { halfOf, panelRoom, Piece } from "./piece"
-import {
-  CodeCircleIcon,
-  GalleryIcon,
-  MinusIcon,
-  MouseSquareIcon,
-  ParagraphspacingIcon,
-  RowHorizontalIcon,
-  ShareIcon,
-  SmallcapsIcon,
-  TextalignJustifycenterIcon,
-  TextIcon,
-  VideoSquareIcon,
-} from "./signs"
+import { halfOf, Piece } from "./piece"
 import type { Press } from "./useDrag"
 import type { Kept } from "./useKept"
 
@@ -96,7 +96,7 @@ export const Elements = memo(function Elements({
   onAdd,
   kept,
   keptRef,
-  room = panelRoom,
+  room,
 }: {
   folds: Folds
   onFold: (name: string, open: boolean) => void
@@ -109,7 +109,7 @@ export const Elements = memo(function Elements({
   kept: Kept
   keptRef: React.Ref<HTMLElement>
   /** How wide a picture can be, in px */
-  room?: number
+  room: number
 }) {
   const grab: Grab = (make, show) => ({
     onPointerDown: (event) =>

@@ -5,8 +5,11 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: false,
   },
-  // Pages that became a part of Admin.
   redirects: async () => [
+    // The addresses of the editor before the builder
+    { source: "/emails/editor/new", destination: "/emails/builder", permanent: false },
+    { source: "/emails/editor/:id", destination: "/emails/builder/:id", permanent: false },
+    // Pages that became a part of Admin
     { source: "/users/:rest*", destination: "/admin", permanent: false },
     { source: "/activity", destination: "/admin/log", permanent: false },
   ],

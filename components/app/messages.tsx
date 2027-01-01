@@ -5,7 +5,7 @@ import { Toast } from "@base-ui/react/toast"
 import { appCopy } from "./appCopy"
 import { useFrame } from "./frameContext"
 
-const messages = Toast.createToastManager()
+const messages = Toast.createToastManager<{ actions: readonly Action[] }>()
 
 /** At the bottom of the page. It stays until it is closed or another one comes. */
 export function sayProblem(text: string) {
@@ -13,28 +13,32 @@ export function sayProblem(text: string) {
   messages.add({ description: text, priority: "high", timeout: 0 })
 }
 
+/** A button in a message. It closes the message. */
+type Action = { name: string; onClick: () => void }
+
 const DONE_MS = 10_000
 
 /**
  * Something that has worked, and how to undo it. It goes by itself, but not while
- * somebody points at it or has the keyboard on it.
+ * somebody points at it or has the keyboard on it. Gives back how to close it.
  */
-export function sayDone(
-  text: string,
-  undo?: { name: string; onClick: () => void }
-) {
+export function sayDone(text: string, undo?: Action) {
+  return say(text, [undo], DONE_MS)
+}
+
+/** Something to decide, or to leave as it is. It stays. Gives back how to close it. */
+export function sayUntil(text: string, actions: readonly (Action | undefined)[]) {
+  return say(text, actions, 0)
+}
+
+function say(text: string, actions: readonly (Action | undefined)[], timeout: number) {
   messages.close()
   const id = messages.add({
     description: text,
-    timeout: DONE_MS,
-    actionProps: undo && {
-      children: undo.name,
-      onClick() {
-        messages.close(id)
-        undo.onClick()
-      },
-    },
+    timeout,
+    data: { actions: actions.filter((action) => !!action) },
   })
+  return () => messages.close(id)
 }
 
 /** Once it isn't true any more */
@@ -54,7 +58,7 @@ export function Messages() {
 }
 
 function List() {
-  const { toasts } = Toast.useToastManager()
+  const { toasts, close } = Toast.useToastManager<{ actions: readonly Action[] }>()
   return toasts.map((toast) => (
     <Toast.Root
       key={toast.id}
@@ -63,7 +67,19 @@ function List() {
     >
       <Toast.Content className="flex items-center gap-2 py-1.25 pr-1.25 pl-4">
         <Toast.Description className="flex-1 text-ink" />
-        <Toast.Action className="cursor-pointer rounded-lg px-2.5 py-2 text-ink outline-ring hover:bg-hover focus-visible:outline-2" />
+        {toast.data?.actions.map(({ name, onClick }) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => {
+              close(toast.id)
+              onClick()
+            }}
+            className="shrink-0 cursor-pointer rounded-lg px-2.5 py-2 text-ink outline-ring hover:bg-hover focus-visible:outline-2"
+          >
+            {name}
+          </button>
+        ))}
         <Toast.Close className="cursor-pointer rounded-lg px-2.5 py-2 outline-ring hover:bg-hover focus-visible:outline-2">
           {appCopy.close}
         </Toast.Close>

@@ -1,11 +1,11 @@
+import { ArrowLeft2Icon } from "@/components/icons/iconsaxLinear"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
-import { ArrowLeft2Icon } from "../signs"
 
 /*
- * The names that start with "set-" have no look of their own. By them, the new builder
- * gives all of this its own one: app/panels.css.
+ * The names that start with "set-" have no look of their own. They have it
+ * from app/panels.css.
  */
 
 /** Everything in the panel that is a button and only an icon */
@@ -85,7 +85,7 @@ function Back({ onBack }: Pick<RowProps, "onBack">) {
   )
 }
 
-/** Between rows that don't belong together. Only the new builder shows it. */
+/** Between rows that don't belong together */
 export const GroupEnd = () => <span className="set-end hidden" />
 
 /** Turned to where something opens */

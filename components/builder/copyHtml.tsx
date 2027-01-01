@@ -13,7 +13,14 @@ const copy = editorCopy.export
 const shown = 1800
 
 /** Copies all of the HTML. It floats over the code, and stays when that scrolls. */
-export function CopyHtml({ html }: { html: string }) {
+export function CopyHtml({
+  html,
+  hasLocalPictures,
+}: {
+  html: string
+  /** Nobody else can see them: see lib/email/export.ts */
+  hasLocalPictures: boolean
+}) {
   /** Another object each time, so that it stays as long after the second click. */
   const [copied, setCopied] = useState<{ html: string }>()
   useEffect(() => {
@@ -28,6 +35,7 @@ export function CopyHtml({ html }: { html: string }) {
     try {
       await navigator.clipboard.writeText(html)
       setCopied({ html })
+      if (hasLocalPictures) sayProblem(copy.localPictures)
     } catch {
       setCopied(undefined)
       sayProblem(copy.notCopied)

@@ -5,12 +5,12 @@ import { useRef } from "react"
 
 import { useFrame } from "@/components/app/frameContext"
 import { Hint } from "@/components/app/hint"
+import { AddIcon, MenuIcon, TrashIcon } from "@/components/icons/iconsaxLinear"
 import type { SocialNetwork } from "@/lib/email/model"
 import { networks } from "@/lib/email/render"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "../editorCopy"
-import { AddIcon, MenuIcon, TrashIcon } from "../signs"
 import { Sign } from "./looks"
 import { iconButton } from "./rows"
 import { useLink } from "./words"

@@ -4,6 +4,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog"
 import { memo, useState } from "react"
 
 import { DialogBox, dialogButton } from "@/components/app/dialog"
+import { SearchNormalIcon } from "@/components/icons/iconsaxLinear"
 import type { Email } from "@/lib/email/model"
 import {
   type ReadyMade,
@@ -14,8 +15,7 @@ import { cn } from "@/lib/utils"
 
 import { editorCopy } from "./editorCopy"
 import { field, input } from "./fields/rows"
-import { halfOf, panelRoom, Piece } from "./piece"
-import { SearchNormalIcon } from "./signs"
+import { halfOf, Piece } from "./piece"
 
 const copy = editorCopy.preBuilt
 
@@ -25,13 +25,13 @@ const emails = readyMadeIn("full")
 export const FinishedEmails = memo(function FinishedEmails({
   isEmpty,
   onUse,
-  room = panelRoom,
+  room,
 }: {
   /** Then there is nothing to lose, and no question. */
   isEmpty: boolean
   onUse: (email: Email) => void
   /** How wide two pictures can be, in px */
-  room?: number
+  room: number
 }) {
   const [search, setSearch] = useState("")
   const [asked, setAsked] = useState<ReadyMade>()

@@ -10,7 +10,6 @@ import { problemText } from "@/components/app/problems"
 import { QueryLink } from "@/components/app/queryLink"
 import { Question } from "@/components/app/question"
 import { pageForAddress } from "@/components/app/useQuery"
-import { editorPage } from "@/components/editor/editorPages"
 import { useTabName } from "@/components/editor/useTabName"
 import { ChosenBar } from "@/components/folders/chosenBar"
 import { Crumbs } from "@/components/folders/crumbs"
@@ -56,7 +55,7 @@ import { cardLink, EmailCard } from "./emailCard"
 import { savedColor } from "./emailColors"
 import { EmailOptions } from "./emailOptions"
 import { emailsCopy } from "./emailsCopy"
-import { newEmailIn } from "./emailsPages"
+import { newEmail, savedEmail } from "./emailsPages"
 import { cardGrid, useCardsInRow } from "./useCardWidth"
 import { isEmpty, usePlace, useScrollOfPlace } from "./usePlace"
 
@@ -334,7 +333,7 @@ export function SavedEmails({ children }: { children: React.ReactNode }) {
                   {foldersCopy.newFolder}
                 </button>
               )}
-              <Link href={newEmailIn(here)} className={dialogButton("strong")}>
+              <Link href={newEmail({ folder: here })} className={dialogButton("strong")}>
                 {copy.newEmail.name}
               </Link>
             </>
@@ -348,7 +347,7 @@ export function SavedEmails({ children }: { children: React.ReactNode }) {
       {isSplit ? [emailList, folderList] : [folderList, emailList]}
       {empty && !search && (
         <Note {...(isLoose ? foldersCopy.noneLoose : foldersCopy.empty)}>
-          <Link href={newEmailIn(here)} className={dialogButton("quiet")}>
+          <Link href={newEmail({ folder: here })} className={dialogButton("quiet")}>
             {copy.newEmail.name}
           </Link>
         </Note>
@@ -462,7 +461,7 @@ const SavedCard = memo(function SavedCard({
       box={<ItemBox name={name} chosen={chosen} className="top-1.5 left-1.5 size-10" />}
       note={path && <Lies path={path} />}
       title={
-        <Link href={editorPage(id)} draggable={false} className={cardLink}>
+        <Link href={savedEmail(id)} draggable={false} className={cardLink}>
           {name}
         </Link>
       }

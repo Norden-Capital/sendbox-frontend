@@ -63,7 +63,7 @@ export default function PreviewPage() {
             ["/", "Dashboard"],
             ["/emails", "Emails: saved emails"],
             ["/emails/pre-built", "Emails: pre-built emails"],
-            ["/emails/editor/new", "Emails: the editor, still empty"],
+            ["/emails/builder", "Emails: the builder, still empty"],
             ["/admin", "Admin, for the owner"],
             ["/account", "My account"],
             ["/help", "Help"],

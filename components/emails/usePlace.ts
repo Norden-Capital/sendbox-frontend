@@ -9,7 +9,9 @@ import { looseWay } from "@/components/folders/items"
 import { openFolder, placeQuery, uncategorized } from "@/components/folders/placeQuery"
 import { type Place, placePath } from "@/lib/folders"
 
-import { noteSavedPlace, setSearchable } from "./savedPlace"
+import { emailsPages } from "./emailsPages"
+import { setSearchable } from "./searchable"
+import { notePlace } from "./wayBack"
 
 /** As many as the API gives at once: every email comes with all that is in it. */
 const size = 25
@@ -65,7 +67,7 @@ export function usePlace(inRow: number) {
     sayProblem(foldersCopy.problems.FOLDER_NOT_FOUND)
   }, [isGone, setQuery])
 
-  useEffect(() => noteSavedPlace(query), [query])
+  useEffect(() => notePlace(emailsPages.saved, query), [query])
 
   const hasAny = !!data && (!!shown.search || !isEmpty(data) || !!data.folder)
   useEffect(() => {
@@ -129,7 +131,7 @@ export function useScrollOfPlace(
   return root
 }
 
-/** Whoever comes from the editor may be faster than the last save. */
+/** Whoever comes from the builder may be faster than the last save. */
 function useLastSave() {
   const [refresh, setRefresh] = useState(0)
   const [saving, setSaving] = useState(true)

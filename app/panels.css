@@ -1,11 +1,8 @@
 /*
- * The two panels of the new email builder, and the bars on its email, built like the
+ * The two panels of the email builder, and the bars on its email, built like the
  * boxes in its header: a dark edge, in it tiles with 2px between them, and only the outer
  * corners of a group very round. What is chosen gets the outline. The colors are those of
  * the header too: .button-box in playground.css.
- *
- * The parts are the ones of the old editor (components/editor). It never gets this look,
- * as everything here is inside .side-sheet or .playground.
  */
 
 .side-sheet,

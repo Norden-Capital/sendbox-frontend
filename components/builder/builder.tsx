@@ -10,14 +10,13 @@ import { editorCopy } from "@/components/editor/editorCopy"
 import { EmailColors } from "@/components/editor/fields/colorField"
 import { InHand } from "@/components/editor/inHand"
 import { Panel } from "@/components/editor/panel"
-import { SaveQuestion } from "@/components/editor/saveStatus"
+import { SaveQuestion } from "@/components/editor/saveQuestion"
 import { useEditor } from "@/components/editor/useEditor"
 import { KeepingContext } from "@/components/editor/useKept"
 import { useKeys } from "@/components/editor/useKeys"
-import { LineSigns } from "@/components/editor/signs"
 import { useParts } from "@/components/editor/useParts"
 import { useTabName } from "@/components/editor/useTabName"
-import { useSavedPlace } from "@/components/emails/savedPlace"
+import { useWayBack } from "@/components/emails/wayBack"
 import { longestName } from "@/lib/designs"
 import { colorsIn } from "@/lib/editor/colors"
 import type { Boxes } from "@/lib/editor/dropPlaces"
@@ -33,13 +32,14 @@ import { DotPattern } from "./dotPattern"
 import { screenOf } from "./editing"
 import { HtmlSheet } from "./htmlSheet"
 import { isInWindow } from "./keys"
+import type { Again, Undo } from "./builderScreen"
 import type { Opened } from "./openEmail"
 import { LongNote } from "./longNote"
 import { panelRoom } from "./room"
-import { Scroller } from "./scroller"
 import { Sheet } from "./sheet"
 import { StepsBox } from "./stepsBox"
 import { Structure } from "./structure"
+import { useLeftBehind } from "./useLeftBehind"
 import { useSave } from "./useSave"
 import { useStructure } from "./useStructure"
 import { ViewSwitch } from "./viewSwitch"
@@ -49,15 +49,17 @@ const root: Path = []
 const nothing: Email = { version: emailVersion, background: "#ffffff", stripes: [] }
 
 /**
- * The new email builder: its bar, and the email on the dots. Until the email is there,
+ * The email builder: its bar, and the email on the dots. Until the email is there,
  * an empty page lies in its place, and what needs the email can't be used.
  */
 export function Builder({
   opened,
+  undo,
   onOpenAgain,
 }: {
   opened: Opened | undefined
-  onOpenAgain: () => void
+  undo?: Undo
+  onOpenAgain: (how?: Again) => void
 }) {
   const own = useEditor(opened?.work.email ?? nothing, root, 0)
   const [name, setName] = useState(opened?.work.name ?? "")
@@ -72,17 +74,24 @@ export function Builder({
   useEffect(() => openedAt(Date.now()), [opened, openedAt])
   const { email } = own
   const work = useMemo(() => (from ? { name, email } : undefined), [from, name, email])
-  const { step, isSaved, unsaved, wouldBeLost, problem, save, saveAsNew, drop } =
-    useSave(opened, work)
+  const saving = useSave(opened, work)
+  const { step, unsaved, wouldBeLost, problem, save, saveAsNew, drop } = saving
+  useLeftBehind({
+    opened,
+    undo,
+    off: saving.isTouched || saving.isAsked,
+    onThrowAway: saving.throwAway,
+    onOpenAgain,
+  })
   useTabName(work?.name)
   const router = useRouter()
-  const savedPlace = useSavedPlace(isSaved ? { folderId: opened?.folderId } : undefined)
+  const wayBack = useWayBack(opened?.folderId)
   /** As soon as it is saved. If that doesn't work, it stays here. */
   const [closes, setCloses] = useState(false)
   if (closes && step !== "saving" && step !== "saved") setCloses(false)
   useEffect(() => {
-    if (closes && step === "saved") router.push(savedPlace)
-  }, [closes, step, router, savedPlace])
+    if (closes && step === "saved") router.push(wayBack)
+  }, [closes, step, router, wayBack])
 
   const [kind, setKind] = useState<DeviceKind>("desktop")
   /** Each kind keeps its own. */
@@ -143,101 +152,98 @@ export function Builder({
   }
   function startAgain() {
     drop()
-    if (deleted) router.push(savedPlace)
+    if (deleted) router.push(wayBack)
     else onOpenAgain()
   }
 
   return (
-    <LineSigns value>
-      <EmailColors value={getColors}>
-        <KeepingContext value={keeping}>
-          <Ground
-            ref={ground}
-            dragging={!!inHand}
-            onPointerDown={(event) => {
-              if (place === "editing" && event.target === event.currentTarget) {
-                editor.select()
-              }
+    <EmailColors value={getColors}>
+      <KeepingContext value={keeping}>
+        <Ground
+          ref={ground}
+          dragging={!!inHand}
+          onPointerDown={(event) => {
+            if (place === "editing" && event.target === event.currentTarget) {
+              editor.select()
+            }
+          }}
+        >
+          <PageHeading>{builderCopy.title}</PageHeading>
+          <BuilderHeader
+            work={work}
+            onName={setName}
+            step={step}
+            unsaved={unsaved}
+            asksFirst={wouldBeLost}
+            closesTo={wayBack}
+            previewed={previewed}
+            onPreview={(previewed) => look(() => setPreviewed(previewed))}
+            onSave={save}
+            onSaveAndClose={() => {
+              save()
+              setCloses(true)
             }}
           >
-            <PageHeading>{builderCopy.title}</PageHeading>
-            <BuilderHeader
-              work={work}
-              onName={setName}
-              step={step}
-              unsaved={unsaved}
-              asksFirst={wouldBeLost}
-              closesTo={savedPlace}
-              previewed={previewed}
-              onPreview={(previewed) => look(() => setPreviewed(previewed))}
-              onSave={save}
-              onSaveAndClose={() => {
-                save()
-                setCloses(true)
-              }}
-            >
-              <ViewSwitch
-                kind={kind}
-                chosen={chosen}
-                html={html}
-                canOpenHtml={!!work}
-                onDevice={(next, device) =>
-                  look(() => {
-                    setKind(next)
-                    setChosen({ ...chosen, [next]: device })
-                  })
-                }
-                onHtml={(html) => look(() => setHtml(html))}
-              />
-            </BuilderHeader>
-            {work && <HtmlSheet work={work} open={html} />}
-            <Sheet
-              email={work?.email}
-              name={work?.name ?? ""}
-              width={chosen[kind].width}
-              window={window}
-              place={place}
-              received={previewed}
-              likely={[chosen.mobile.width, chosen.tablet.width]}
-              editing={{
-                ...onCanvas,
-                layer,
-                scroller,
-                boxesRef,
-                pointedAt: list.pointed,
-              }}
+            <ViewSwitch
+              kind={kind}
+              chosen={chosen}
+              html={html}
+              canOpenHtml={!!work}
+              onDevice={(next, device) =>
+                look(() => {
+                  setKind(next)
+                  setChosen({ ...chosen, [next]: device })
+                })
+              }
+              onHtml={(html) => look(() => setHtml(html))}
             />
-            <Structure
-              {...list.onList}
-              ref={structure}
-              waits={!work}
-              off={place !== "editing"}
-            />
-            <Panel
-              ref={panel}
-              tab={tab}
-              onTab={setTab}
-              Scroller={Scroller}
-              inert={!work || place !== "editing"}
-              data-open={place === "editing" || undefined}
-              data-waits={!work || undefined}
-              className="sheet side-sheet panel-sheet"
-            >
-              {content}
-            </Panel>
-            <StepsBox
-              history={work && editor.history}
-              onUndo={editor.undo}
-              onRedo={editor.redo}
-              onGoTo={editor.goTo}
-            />
-            {work && place !== "editing" && <LongNote work={work} />}
-            {inHand && popups && createPortal(<InHand drag={inHand} />, popups)}
-            <SaveQuestion problem={problem} onKeep={keepMine} onLetGo={startAgain} />
-          </Ground>
-        </KeepingContext>
-      </EmailColors>
-    </LineSigns>
+          </BuilderHeader>
+          {work && <HtmlSheet work={work} open={html} />}
+          <Sheet
+            email={work?.email}
+            name={work?.name ?? ""}
+            width={chosen[kind].width}
+            window={window}
+            place={place}
+            received={previewed}
+            likely={[chosen.mobile.width, chosen.tablet.width]}
+            editing={{
+              ...onCanvas,
+              layer,
+              scroller,
+              boxesRef,
+              pointedAt: list.pointed,
+            }}
+          />
+          <Structure
+            {...list.onList}
+            ref={structure}
+            waits={!work}
+            off={place !== "editing"}
+          />
+          <Panel
+            ref={panel}
+            tab={tab}
+            onTab={setTab}
+            inert={!work || place !== "editing"}
+            data-open={place === "editing" || undefined}
+            data-waits={!work || undefined}
+            className="sheet side-sheet panel-sheet"
+          >
+            {content}
+          </Panel>
+          <StepsBox
+            history={work && editor.history}
+            onUndo={editor.undo}
+            onRedo={editor.redo}
+            onGoTo={editor.goTo}
+          />
+          {work && place !== "editing" && <LongNote work={work} />}
+          {inHand && popups && createPortal(<InHand drag={inHand} />, popups)}
+          <SaveQuestion problem={problem} onKeep={keepMine} onLetGo={startAgain} />
+        </Ground>
+      </KeepingContext>
+    </EmailColors>
   )
 }
 

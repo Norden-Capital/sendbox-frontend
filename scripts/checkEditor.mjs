@@ -458,8 +458,7 @@ function server(...answers) {
   return { api, designs, calls }
 }
 
-function saver(timers, { api }, more = {}) {
-  timers.enable({ apis: ["setTimeout"] })
+function saver({ api }, more = {}) {
   const seen = { states: [] }
   const saving = startSaving({
     calls: designCalls(api),
@@ -470,141 +469,107 @@ function saver(timers, { api }, more = {}) {
     },
     ...more,
   })
-  const wait = async (ms) => {
-    timers.tick(ms)
-    for (let i = 0; i < 20; i++) await null
-  }
-  return { saving, seen, wait }
+  return { saving, seen }
 }
 
 const work = (name) => ({ name, email: email(stripe(row(container(text(name))))) })
 
-test("saving: a while after the last change, and then with its own address", async (t) => {
+test("saving: a new email gets its own id, and then it is changed", async () => {
   const pretend = server()
-  const start = work("a")
-  const { saving, seen, wait } = saver(t.mock.timers, pretend, { start })
-  saving.change(work("b"))
-  await wait(1_000)
-  saving.change(work("c"))
-  await wait(1_000)
-  assert.deepEqual(pretend.calls, [])
-  assert.equal(seen.kept.name, "c")
-  await wait(500)
-  assert.deepEqual(pretend.calls, [["post", "c"]])
+  const { saving, seen } = saver(pretend, { start: work("a") })
+  await saving.save(work("b"))
+  assert.deepEqual(pretend.calls, [["post", "b"]])
   const [{ id }] = pretend.designs
   assert.deepEqual(seen.saved, { id, revision: 1 })
   assert.equal(seen.kept, undefined)
-  saving.change(work("d"))
-  await wait(1_500)
+  await saving.save(work("c"))
   assert.deepEqual(seen.saved, { id, revision: 2 })
   assert.deepEqual(seen.states, ["saving", "saved", "saving", "saved"])
 })
 
-test("saving by hand: nothing by itself, also not after a problem", async (t) => {
-  const pretend = server("down")
-  const { saving, seen, wait } = saver(t.mock.timers, pretend, { byHand: true })
-  saving.change(work("a"))
-  await wait(600_000)
+test("saving: what is asked for meanwhile comes after it", async () => {
+  const pretend = server()
+  const { saving, seen } = saver(pretend)
+  void saving.save(work("a"))
+  void saving.save(work("b"))
+  await saving.save(work("c"))
+  assert.deepEqual(pretend.calls, [["post", "a"], ["put", "c"]])
+  assert.equal(seen.states.at(-1), "saved")
+  assert.equal(seen.kept, undefined)
+})
+
+test("saving: nothing for what is there already", async () => {
+  const pretend = server()
+  const start = work("a")
+  const { saving, seen } = saver(pretend, { start, saved: { id: "d9", revision: 3 } })
+  await saving.save(start)
   assert.deepEqual(pretend.calls, [])
-  void saving.now()
-  await wait(600_000)
+  assert.equal(seen.states.at(-1), "saved")
+  assert.equal(seen.kept, undefined)
+})
+
+test("saving: after a problem only when asked again, and the work is kept", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const pretend = server("down")
+  const { saving, seen } = saver(pretend)
+  await saving.save(work("a"))
+  t.mock.timers.tick(600_000)
   assert.equal(seen.states.at(-1), "failed")
+  assert.equal(seen.kept.name, "a")
   assert.deepEqual(pretend.calls, [["post", "a"]])
-  // Asked again, with something newer: first what may be there already, then that.
-  saving.change(work("b"))
-  void saving.now()
-  await wait(0)
+  // With something newer: first what may be there already, then that
+  await saving.save(work("b"))
   assert.deepEqual(pretend.calls.slice(1), [["post", "a"], ["put", "b"]])
   assert.equal(seen.states.at(-1), "saved")
   assert.equal(pretend.designs.length, 1)
 })
 
-test("saving: nothing for a change that was taken back", async (t) => {
-  const pretend = server()
-  const start = work("a")
-  const { saving, seen, wait } = saver(t.mock.timers, pretend, { start })
-  saving.change(work("b"))
-  saving.change(start)
-  await wait(5_000)
-  assert.deepEqual(pretend.calls, [])
-  assert.equal(seen.states.at(-1), "new")
-  assert.equal(seen.kept, undefined)
-})
-
-test("saving: tries again by itself, and keeps the work meanwhile", async (t) => {
-  const pretend = server("down", "down")
-  const { saving, seen, wait } = saver(t.mock.timers, pretend)
-  saving.change(work("a"))
-  await wait(1_500)
-  assert.equal(seen.states.at(-1), "failed")
-  assert.equal(seen.kept.name, "a")
-  await wait(5_000)
-  await wait(10_000)
-  assert.equal(seen.states.at(-1), "saved")
-  assert.equal(pretend.designs.length, 1)
-})
-
-test("saving: a lost answer makes no second email, and no quarrel with oneself", async (t) => {
+test("saving: a lost answer makes no second email, and no quarrel with oneself", async () => {
   const pretend = server("lost", undefined, undefined, "lost")
-  const { saving, seen, wait } = saver(t.mock.timers, pretend)
-  saving.change(work("a"))
-  await wait(1_500)
+  const { saving, seen } = saver(pretend)
+  await saving.save(work("a"))
   assert.equal(seen.kept.sent.name, "a")
   assert.equal(seen.kept.sent.id, pretend.designs[0].id)
-  saving.change(work("b"))
-  // First the same again, then what is new
-  await wait(1_500)
-  await wait(1_500)
+  await saving.save(work("b"))
   assert.equal(pretend.designs.length, 1)
   assert.equal(pretend.designs[0].name, "b")
   assert.equal(seen.states.at(-1), "saved")
-  saving.change(work("c"))
-  await wait(1_500)
+  await saving.save(work("c"))
   assert.equal(seen.states.at(-1), "failed")
-  saving.change(work("d"))
-  await wait(1_500)
-  await wait(1_500)
+  await saving.save(work("d"))
   assert.equal(seen.states.at(-1), "saved")
   assert.equal(pretend.designs[0].name, "d")
   assert.ok(!pretend.calls.some(([, name], at) => name === "d" && pretend.calls[at - 1][1] !== "c"))
 })
 
-test("saving: work that was left behind is sent once", async (t) => {
+test("saving: work that was left behind is sent once", async () => {
   const pretend = server("lost")
-  const first = saver(t.mock.timers, pretend)
-  first.saving.change(work("a"))
-  await first.saving.leave()
+  const first = saver(pretend)
+  await first.saving.save(work("a"))
   const { sent, ...kept } = structuredClone(first.seen.kept)
-  t.mock.timers.reset()
-  const { saving, seen, wait } = saver(t.mock.timers, pretend, { sent: structuredClone(sent) })
-  saving.change(kept)
-  await saving.now()
-  await wait(5_000)
+  const { saving, seen } = saver(pretend, { sent })
+  await saving.save(kept)
   assert.equal(seen.states.at(-1), "saved")
   assert.deepEqual(pretend.calls, [["post", "a"], ["post", "a"]])
   assert.equal(pretend.designs.length, 1)
 })
 
-test("saving: a new email that somebody changed before we knew of it", async (t) => {
+test("saving: a new email that somebody changed before we knew of it", async () => {
   const pretend = server("lost")
-  const { saving, seen, wait } = saver(t.mock.timers, pretend)
-  saving.change(work("a"))
-  await wait(1_500)
+  const { saving, seen } = saver(pretend)
+  await saving.save(work("a"))
   Object.assign(pretend.designs[0], { name: "theirs", revision: 2 })
-  saving.change(work("b"))
-  await wait(1_500)
+  await saving.save(work("b"))
   assert.equal(seen.states.at(-1), "saved")
   assert.deepEqual(pretend.designs.map(({ name }) => name), ["theirs", "b"])
 })
 
-test("saving: what somebody else has changed is never written over", async (t) => {
+test("saving: what somebody else has changed is never written over", async () => {
   const pretend = server(409)
-  const { saving, seen, wait } = saver(t.mock.timers, pretend, { saved: { id: "d9", revision: 3 } })
-  saving.change(work("mine"))
-  await wait(1_500)
+  const { saving, seen } = saver(pretend, { saved: { id: "d9", revision: 3 } })
+  await saving.save(work("mine"))
   assert.equal(seen.problem.needs, "answer")
-  saving.change(work("mine 2"))
-  await wait(100_000)
+  await saving.save(work("mine 2"))
   assert.equal(pretend.calls.length, 1)
   assert.equal(seen.kept.name, "mine 2")
   await saving.saveAsNew(work("mine 3"))
@@ -612,26 +577,7 @@ test("saving: what somebody else has changed is never written over", async (t) =
   assert.equal(seen.states.at(-1), "saved")
 })
 
-test("saving: leaving saves at once, with what was written last", async (t) => {
-  const pretend = server()
-  const { saving } = saver(t.mock.timers, pretend)
-  saving.change(work("a"))
-  void saving.now()
-  saving.change(work("b"))
-  await saving.leave()
-  assert.equal(pretend.designs[0].name, "b")
-  assert.equal(saving.isUnsaved(), false)
-  const broken = server("down")
-  t.mock.timers.reset()
-  const other = saver(t.mock.timers, broken)
-  other.saving.change(work("a"))
-  await other.saving.leave()
-  await other.wait(200_000)
-  assert.equal(broken.calls.length, 1)
-  assert.equal(other.seen.kept.name, "a")
-})
-
-test("work left behind is found again, but never in place of a chosen module", async () => {
+test("work left behind is found again, the newest first, also of both editors", async () => {
   const kept = {}
   const hidden = (value) => ({ value, enumerable: false })
   Object.defineProperties(kept, {
@@ -640,24 +586,70 @@ test("work left behind is found again, but never in place of a chosen module", a
     removeItem: hidden((key) => delete kept[key]),
   })
   Object.defineProperty(globalThis, "localStorage", { value: kept, configurable: true })
-  const { findDraft, keepDraft } = await import("../lib/editor/drafts")
-  const leave = async (name, module) => {
+  const { findDrafts, keepDraft, throwAway } = await import("../lib/editor/drafts")
+  const leave = (name, module, after) => {
     const own = keepDraft("me", { module })
     own.keep({ name, email: {} })
-    own.close()
-    // The lock is given back a moment later.
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    own.close(after)
   }
-  const found = async (...what) => (await findDraft("me", ...what))?.unsaved.name
+  const found = async (...what) =>
+    (await findDrafts("me", ...what)).map(({ unsaved }) => unsaved.name)
 
-  await leave("plain")
-  assert.equal(await found(undefined), "plain")
-  assert.equal(await found(undefined, "banner"), undefined)
-  await leave("from a banner", "banner")
-  assert.equal(await found(undefined, "banner"), "from a banner")
-  assert.equal(await found(undefined, "footer"), undefined)
-  assert.equal(await found("an-id"), undefined)
-  assert.equal((await findDraft("you", undefined))?.unsaved.name, undefined)
+  // At once: what is just being left is waited for.
+  leave("plain")
+  assert.deepEqual(await found(undefined), ["plain"])
+  assert.deepEqual(await found(undefined, "banner"), [])
+  leave("from a banner", "banner", new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.deepEqual(await found(undefined, "banner"), ["from a banner"])
+  assert.deepEqual(await found(undefined, "footer"), [])
+  assert.deepEqual(await found("an-id"), [])
+  assert.deepEqual(await findDrafts("you", undefined), [])
+
+  const old = (key, name, at, id) =>
+    localStorage.setItem(
+      `sendbox:unsaved:${key}`,
+      JSON.stringify({ name, email: {}, at, saved: id && { id, revision: 1 } })
+    )
+  old("me:1", "first", 10, "an-id")
+  old("builder:me:2", "second", 20, "an-id")
+  old("builder:you:3", "not mine", 30, "an-id")
+  assert.deepEqual(await found("an-id"), ["second", "first"])
+  const putBack = throwAway("sendbox:unsaved:builder:me:2")
+  assert.deepEqual(await found("an-id"), ["first"])
+  putBack()
+  assert.deepEqual(await found("an-id"), ["second", "first"])
+
+  // Looking at the older one doesn't make it the newest. A change does.
+  const look = async (...changes) => {
+    const own = keepDraft("me", { key: "sendbox:unsaved:me:1", at: 10 })
+    const email = {}
+    const saved = { id: "an-id", revision: 1 }
+    for (const name of ["first", ...changes]) own.keep({ name, email, saved })
+    own.close()
+    return found("an-id")
+  }
+  assert.deepEqual(await look("first"), ["second", "first"])
+  assert.deepEqual(await look("first 2"), ["first 2", "second"])
+  assert.deepEqual(await look(), ["second", "first"])
+
+  // One that is slow to save doesn't hold up another email.
+  const slow = keepDraft("me")
+  slow.keep({ name: "slow", email: {} })
+  slow.close(new Promise((resolve) => setTimeout(resolve, 300)))
+  const before = performance.now()
+  assert.deepEqual(await found("an-id"), ["second", "first"])
+  assert.ok(performance.now() - before < 200)
+  assert.ok((await found(undefined)).includes("slow"))
+
+  // Open somewhere: it belongs to whoever has it.
+  const open = keepDraft("me", { key: "sendbox:unsaved:me:1" })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(await found("an-id"), ["second"])
+  const undo = open.throwAway()
+  open.close()
+  assert.deepEqual(await found("an-id"), ["second"])
+  undo()
+  assert.deepEqual(await found("an-id"), ["second", "first"])
 })
 
 test("a picture finds its block again, and never another one", () => {

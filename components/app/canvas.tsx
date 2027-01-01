@@ -16,7 +16,7 @@ function styles(name: string): Record<Theme, string> {
 /**
  * Makes the area behind the page follow too, seen before the page is drawn and
  * when scrolling past the end. The page itself: app/workspace.css, and
- * app/playground.css for the new email builder.
+ * app/playground.css for the email builder.
  */
 export function Canvas({
   theme,

@@ -1,4 +1,3 @@
-import type { SaveState } from "@/lib/editor/saving"
 import type { Part } from "@/lib/editor/parts"
 import type { Block } from "@/lib/email/model"
 
@@ -45,12 +44,10 @@ const parts: Record<PartName, string> = {
 /** The words of the editor. */
 export const editorCopy = {
   canvas: "Email",
-  back: "Go back",
   undo: "Undo",
   redo: "Redo",
   steps: "Steps",
   history: { open: "History", hint: "Click to go back" },
-  screens: { label: "Screen", computer: "Computer", phone: "Phone" },
 
   parts,
   nameOf: (part: Part) => parts[partName(part)],
@@ -66,11 +63,9 @@ export const editorCopy = {
 
   preview: "Preview",
   export: {
-    open: "Export",
     copy: "Copy the HTML",
     copied: "Copied",
     notCopied: "The browser didn't let us copy it. Download it instead.",
-    download: "Download it as a file",
     long: (size: number, most: number) =>
       `This email has ${size} KB. Gmail only shows the first ${most} KB, then people have to click to see the rest. Take something out of it.`,
     localPictures:
@@ -347,15 +342,6 @@ export const editorCopy = {
   name: "Name",
   untitled: "New email",
   save: {
-    states: {
-      new: "Not saved yet",
-      saved: "Saved",
-      saving: "Saving…",
-      failed: "Not saved",
-    } satisfies Record<SaveState, string>,
-    again: "Try again",
-    leftUnsaved:
-      "Your last changes aren't saved yet. They are kept in this browser: open the email again to save them.",
     tooBig: "This email is too big to be saved. Take something out of it.",
     refused:
       "Something in this email can't be saved. Undo your last change, then go on.",

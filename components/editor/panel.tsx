@@ -2,10 +2,16 @@
 
 import { Tabs } from "@base-ui/react/tabs"
 
+import { Scroller } from "@/components/builder/scroller"
+import {
+  DocumentTextIcon,
+  GridAddIcon,
+  Setting4Icon,
+  TopBottomGridIcon,
+} from "@/components/icons/iconsaxLinear"
 import { cn } from "@/lib/utils"
 
 import { editorCopy } from "./editorCopy"
-import { DocumentTextIcon, GridAddIcon, Setting4Icon, TopBottomGridIcon } from "./signs"
 
 export type PanelTab = "elements" | "controls" | "page" | "preBuilt"
 
@@ -22,17 +28,14 @@ const tabs = [
 export function Panel({
   tab,
   onTab,
-  className = "w-90 shrink-0 rounded-tl-[20px] shadow-[0_0_0_1px_var(--line)]",
-  Scroller,
+  className,
   children,
   ...props
 }: {
   tab: PanelTab
   onTab: (tab: PanelTab) => void
   /** Its place and its edges */
-  className?: string
-  /** Scrolls what the tab shows. Without one, the browser does. */
-  Scroller?: React.ComponentType<{ label: string; children: React.ReactNode }>
+  className: string
   /** What the tab shows */
   children: React.ReactNode
 } & Omit<React.ComponentProps<"aside">, "children" | "className">) {
@@ -62,18 +65,11 @@ export function Panel({
         key={tab}
         value={tab}
         tabIndex={-1}
-        className={cn(
-          "min-h-0 flex-1 outline-none",
-          !Scroller && "overflow-y-auto pb-5 [scrollbar-width:none]"
-        )}
+        className="min-h-0 flex-1 outline-none"
       >
-        {Scroller ? (
-          <Scroller label={names[tab]}>
-            <div className="set-body pb-5">{children}</div>
-          </Scroller>
-        ) : (
-          children
-        )}
+        <Scroller label={names[tab]}>
+          <div className="set-body pb-5">{children}</div>
+        </Scroller>
       </Tabs.Panel>
     </Tabs.Root>
   )

@@ -10,7 +10,7 @@ import { foldersCopy } from "@/components/folders/foldersCopy"
 import { emailsCopy } from "./emailsCopy"
 import { emailsPages } from "./emailsPages"
 import { searchPreBuilt, usePreBuiltSearch } from "./preBuiltSearch"
-import { useSearchable } from "./savedPlace"
+import { useSearchable } from "./searchable"
 
 const { tabs, preBuilt } = emailsCopy
 

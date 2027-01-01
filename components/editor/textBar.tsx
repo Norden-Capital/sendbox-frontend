@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { useFrame } from "@/components/app/frameContext"
 import { Hint } from "@/components/app/hint"
+import { Link2Icon, TextBoldIcon, TextItalicIcon, TextUnderlineIcon } from "@/components/icons/iconsaxLinear"
 import type { TextBarPlace } from "@/lib/editor/barPlaces"
 import type { Box } from "@/lib/editor/dropPlaces"
 import type { Look } from "@/lib/editor/words"
@@ -15,7 +16,6 @@ import { editorCopy } from "./editorCopy"
 import { ColorWindow, type OnColor, Swatch } from "./fields/colorField"
 import { LinkField } from "./fields/words"
 import { Bar } from "./partBars"
-import { Link2Icon, TextBoldIcon, TextItalicIcon, TextUnderlineIcon } from "./signs"
 
 /** It is always the same, so its place is known before it is drawn. In px. */
 export const textBarSize = { width: 177, height: 38 }

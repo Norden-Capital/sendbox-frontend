@@ -11,12 +11,12 @@ import { editorCopy as copy } from "./editorCopy"
 export function NameField({
   name,
   onChange,
-  className = "-ml-1.75 max-w-55 rounded-[7px] px-1.75 text-[14.5px]/4.75",
+  className,
 }: {
   name: string
   onChange: (name: string) => void
   /** Its place and its size */
-  className?: string
+  className: string
 }) {
   const [typed, setTyped] = useState<string>()
   return (

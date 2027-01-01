@@ -2,23 +2,37 @@
 export const emailsPages = {
   saved: "/emails",
   preBuilt: "/emails/pre-built",
-  newEmail: "/emails/editor/new",
+  builder: "/emails/builder",
 }
 
 /** What Pre-built shows, in its address: one kind, or one email in full. */
 export const preBuiltQuery = { kind: "kind", show: "show" } as const
 
-/** A new email that begins with a ready-made one. Read by openDesign.ts. */
-export const newEmailWith = (id: string) =>
-  `${emailsPages.newEmail}?module=${encodeURIComponent(id)}`
+/** Every saved email has an address of its own. */
+export const savedEmail = (id: string) => `${emailsPages.builder}/${id}`
 
-/** In the address of a new email: the folder it will be saved in */
-export const newEmailFolder = "folder"
+/** What a new email begins with */
+export type Beginning = {
+  /** The ready-made email or section by its id. Without one it is empty. */
+  module?: string
+  /** The folder it will be saved in */
+  folder?: string | null
+}
 
-export const newEmailIn = (folder: string | null) =>
-  folder
-    ? `${emailsPages.newEmail}?${newEmailFolder}=${encodeURIComponent(folder)}`
-    : emailsPages.newEmail
+/** All of it is in the address, by these names. */
+export function newEmail({ module, folder }: Beginning = {}) {
+  const query = new URLSearchParams()
+  if (module) query.set("module", module)
+  if (folder) query.set("folder", folder)
+  return query.size ? `${emailsPages.builder}?${query}` : emailsPages.builder
+}
 
-export const folderInAddress = () =>
-  new URLSearchParams(location.search).get(newEmailFolder)
+/**
+ * Read from the address and not from the page: a new email gets its own when it is saved,
+ * without loading. On the server there is none.
+ */
+export function idInAddress() {
+  const start = savedEmail("")
+  const path = globalThis.location?.pathname
+  return path?.startsWith(start) ? path.slice(start.length) : undefined
+}

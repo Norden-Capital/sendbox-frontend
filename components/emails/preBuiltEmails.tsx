@@ -23,9 +23,10 @@ import { familyColors } from "./emailColors"
 import { EmailPreview } from "./emailPreview"
 import { EmailRow } from "./emailRow"
 import { emailsCopy } from "./emailsCopy"
-import { newEmailWith, preBuiltQuery } from "./emailsPages"
+import { emailsPages, newEmail, preBuiltQuery } from "./emailsPages"
 import { fits, searchPreBuilt, usePreBuiltSearch } from "./preBuiltSearch"
 import { cardGrid, useCardWidth } from "./useCardWidth"
+import { notePlace } from "./wayBack"
 
 const copy = emailsCopy.preBuilt
 
@@ -58,6 +59,11 @@ export function PreBuiltEmails() {
   const search = usePreBuiltSearch()
   const kind = readyMadeCategories.find((each) => each === query.get(preBuiltQuery.kind))
   const page = useScrollOfEach(kind)
+  // Without the one that is shown in full: the list is what people come back to.
+  useEffect(() => {
+    const query = new URLSearchParams(kind && { [preBuiltQuery.kind]: kind })
+    notePlace(emailsPages.preBuilt, query)
+  }, [kind])
   const found = cards.filter(
     ({ ready }) => (!kind || ready.category === kind) && fits(ready, search)
   )
@@ -95,7 +101,7 @@ export function PreBuiltEmails() {
 
 /**
  * One kind starts at the top, and all kinds are where they were left, also after
- * a visit to the editor. The keyboard goes on from the title.
+ * a visit to the builder. The keyboard goes on from the title.
  */
 function useScrollOfEach(kind: ReadyMadeCategory | undefined) {
   const page = useRef<HTMLDivElement>(null)
@@ -218,7 +224,7 @@ function ReadyCard({
       }
       action={
         <Link
-          href={newEmailWith(id)}
+          href={newEmail({ module: id })}
           tabIndex={tabIndex}
           prefetch={false}
           className={cn(
@@ -270,7 +276,7 @@ function Preview() {
       name={name}
       kind={emailsCopy.categories[category]}
       email={shown.email}
-      use={{ name: copy.use, href: newEmailWith(id) }}
+      use={{ name: copy.use, href: newEmail({ module: id }) }}
       onTurn={turn}
       onClose={close}
     />

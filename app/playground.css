@@ -1,5 +1,5 @@
 /*
- * The ground of the new email builder: plain, and without the light of the
+ * The ground of the email builder: plain, and without the light of the
  * other pages. Its light and dark versions change as in workspace.css.
  */
 
@@ -122,10 +122,21 @@
 }
 .sheet-content {
   --above: calc(var(--lines) * var(--opened) * var(--shrink));
+  flex-shrink: 0;
   position: relative;
   isolation: isolate;
   height: calc((var(--page) + var(--above)) * 1px);
   overflow: clip;
+}
+/* As high as the window, also with a short email: the bars and the lines that stand just
+   below it would be cut off. Only while it stands still, as the way is measured by it. */
+.preview-sheet :has(> .sheet-content) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.preview-sheet:not(.sheet-moving) .sheet-content {
+  flex-grow: 1;
 }
 .sheet-layer {
   position: absolute;

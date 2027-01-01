@@ -4,7 +4,7 @@ import { choiceCard, ChoiceContent, scaledDrawing } from "./choiceCard"
 import { NewEmailDrawing, ReadyMadeModulesDrawing } from "./drawings/cardDrawings"
 import { ModuleStory } from "./drawings/moduleStory"
 import { emailsCopy } from "./emailsCopy"
-import { emailsPages } from "./emailsPages"
+import { emailsPages, newEmail } from "./emailsPages"
 
 const copy = emailsCopy.saved
 
@@ -19,7 +19,7 @@ export function SavedModules() {
           <ModuleStory />
         </div>
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-5.5">
-          <Link href={emailsPages.newEmail} className={choiceCard}>
+          <Link href={newEmail()} className={choiceCard}>
             <ChoiceContent
               {...copy.newEmail}
               drawing={<NewEmailDrawing className={scaledDrawing} />}
